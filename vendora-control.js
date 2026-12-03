@@ -49,7 +49,7 @@
     const link = document.createElement("link");
     link.id = "vendoraControlStyles";
     link.rel = "stylesheet";
-    link.href = "./styles/vendora-control.css";
+    link.href = "./vendora-control.css";
     document.head.appendChild(link);
   }
 
