@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://amanijeanvier-svg.github.io/vendora-ai/sitemap.xml
