@@ -285,10 +285,10 @@ tr:last-child td{border-bottom:0}
 .chart-placeholder{min-height:190px}
 .chart-empty{display:grid;place-items:center;text-align:center;color:var(--muted);min-height:190px;font-size:12px;gap:6px;align-content:center}
 .chart-empty span{font-size:32px}
-.quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .quick-actions button{
   border:1px solid var(--border);background:#fff;border-radius:12px;
-  padding:14px 10px;font-size:12px;font-weight:700;color:var(--text);min-height:48px;
+  padding:14px 10px;font-size:12px;font-weight:700;color:var(--text);min-height:48px;min-width:0;overflow-wrap:anywhere;
 }
 .quick-actions button:hover{border-color:var(--primary);background:#faf9ff}
 .list-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:12px}
@@ -708,9 +708,10 @@ body.buyer-mode{overflow:hidden}
 .diag-row small{display:block;color:#b3283a;font-size:11.5px;margin-top:2px}
 .auth-foot a{color:var(--primary);font-weight:700;text-decoration:none}
 </style>
-<script src="./vendora-control.js"></script>
 <script src="./vendora-abonnement.js"></script>
+<script src="./vendora-grades.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="./vendora-grades.css">
 </head>
 
 <body class="auth-locked">
@@ -1691,8 +1692,7 @@ const PAGE_TITLES = {
   customers: "Mes clients",
   store: "Ma boutique",
   marketplace: "Marketplace",
-  settings: "Paramètres",
-  vendoraControl: "VENDORA CONTROL"
+  settings: "Paramètres"
 };
 
 const defaultData = {
@@ -2027,7 +2027,6 @@ function closeSidebar() {
 }
 
 function showPage(name) {
-  if (name === "vendoraControl" && !window.VendoraControl?.isAdmin()) name = "dashboard";
   if (!PAGE_TITLES[name]) name = "dashboard";
 
   document.querySelectorAll(".page").forEach(page => {
@@ -4369,8 +4368,8 @@ function openSpaceFor(user) {
   document.body.classList.remove("auth-locked");
   updateAccountUI();
   showPage("dashboard");
-  window.VendoraControl?.initialize({ client: sb, supabaseUrl: SUPABASE_URL, publishableKey: SUPABASE_PUBLISHABLE_KEY });
   window.VendoraAbo?.init({ client: sb, getStore: () => cloudStore });
+  window.VendoraGrades?.init({ client: sb, getStore: () => cloudStore });
   cloudBootstrap(user);
 
   /* Lecture du profil créé par le déclencheur Supabase (sans appel dans le callback d'auth). */
@@ -4402,8 +4401,8 @@ function applySession(session) {
 }
 
 function handleSignedOut() {
-  window.VendoraControl?.remove();
   window.VendoraAbo?.remove();
+  window.VendoraGrades?.remove();
   const hadUser = !!currentUser;
   currentUser = null;
   STORAGE_KEY = null;
@@ -5609,6 +5608,7 @@ async function loadCommissionPanel(force) {
 function renderCloudSections() {
   loadCommissionPanel();
   window.VendoraAbo?.refresh();
+  window.VendoraGrades?.refresh();
   loadSellerReviews();
   fillPublicLinks();
   renderCloudOrders();
@@ -5661,7 +5661,8 @@ const BZ_STEPS = ["pending", "confirmed", "preparing", "shipping", "delivered", 
 const bz = {
   loaded: false, loading: false, error: "",
   products: [], stores: {}, popular: {},
-  f: { q: "", cat: "", sort: "new", size: "", color: "", maxPrice: "", inStock: true },
+  f: { q: "", cat: "", sort: "new", size: "", color: "", maxPrice: "", inStock: true, bizOnly: false },
+  grades: [], gradeById: {},
   tab: "products",
   cart: [], profile: {},
   detail: null, detailChoice: { variantId: "", qty: 1 },
@@ -5745,6 +5746,11 @@ async function bzLoadCatalog() {
       const pop = await sb.rpc("popular_product_ids", { p_limit: 100 });
       if (!pop.error) (pop.data || []).forEach(r => { bz.popular[r.product_id] = Number(r.score) || 0; });
     } catch (error) { /* classement facultatif */ }
+
+    try {
+      bz.grades = window.VendoraGrades ? await window.VendoraGrades.fetchTop(sb, 50) : [];
+      bz.gradeById = {}; bz.grades.forEach(g => { bz.gradeById[g.store_id] = g; });
+    } catch (error) { /* grades facultatifs */ }
 
     bz.loaded = true;
   } catch (error) {
@@ -5913,6 +5919,7 @@ function bzHomeView() {
       <button type="button" class="${bz.tab === "stores" ? "active" : ""}" data-bz="tab" data-v="stores">Boutiques (${stores.length})</button>
     </div>
     ${bz.tab === "stores" ? `
+      ${window.VendoraGrades ? window.VendoraGrades.topHTML(bz.grades, bz.f.bizOnly) : ""}
       <div class="bz-store-list">${stores.map(s => bzStoreCard(s)).join("") || '<p class="bz-empty">Aucune boutique pour le moment.</p>'}</div>
     ` : `
       ${bzFiltersHTML(null)}
@@ -5925,7 +5932,7 @@ function bzStoreCard(s) {
   return `
     <button type="button" class="bz-store-card" data-bz="store" data-v="${escapeHTML(s.slug)}">
       <div class="bz-store-logo">${escapeHTML((s.name || "?").charAt(0).toUpperCase())}</div>
-      <div><strong>${escapeHTML(s.name)}</strong><small>${escapeHTML(s.city || "")}${s.city ? " · " : ""}${count} produit(s)</small></div>
+      <div><strong>${escapeHTML(s.name)}</strong><small>${escapeHTML(s.city || "")}${s.city ? " · " : ""}${count} produit(s)</small>${window.VendoraGrades ? window.VendoraGrades.meta(bz.gradeById[s.id]) : ""}</div>
     </button>`;
 }
 
@@ -5939,6 +5946,7 @@ function bzStoreView(slug) {
     <section class="bz-store-head">
       <div class="bz-store-logo big">${escapeHTML((store.name || "?").charAt(0).toUpperCase())}</div>
       <h1>${escapeHTML(store.name)}</h1>
+      ${window.VendoraGrades ? window.VendoraGrades.meta(bz.gradeById[store.id]) : ""}
       ${store.city ? `<p>📍 ${escapeHTML(store.city)}</p>` : ""}
       ${store.description ? `<p>${escapeHTML(store.description)}</p>` : ""}
       <p class="bz-meta">Livraison : ${money(store.delivery_fee)}${store.free_delivery_above != null ? " (offerte dès " + money(store.free_delivery_above) + ")" : ""}${store.delivery_info ? " · " + escapeHTML(store.delivery_info) : ""}</p>
@@ -5989,10 +5997,11 @@ const bzReviews = {};
 function bzStars(n) { n = Math.round(Number(n) || 0); return "★".repeat(n) + "☆".repeat(5 - n); }
 function bzReviewsHTML(pid) {
   const d = bzReviews[pid];
-  if (!d) return '<div id="bzReviews"></div>';
-  if (d === "off") return '<div id="bzReviews"></div>';
-  if (!d.count) return '<div id="bzReviews"><h3>Avis clients</h3><p class="bz-meta">Pas encore d\'avis. Seuls les clients ayant reçu ce produit peuvent en laisser un.</p></div>';
-  return '<div id="bzReviews"><h3>Avis clients vérifiés · <span class="st" style="color:#e0a100">' + bzStars(d.average) + "</span> " + escapeHTML(String(d.average)) + "/5 (" + Number(d.count) + ")</h3>" +
+  const rid = "bzReviews-" + escapeHTML(String(pid));
+  if (!d) return '<div id="' + rid + '"></div>';
+  if (d === "off") return '<div id="' + rid + '"></div>';
+  if (!d.count) return '<div id="' + rid + '"><h3>Avis clients</h3><p class="bz-meta">Pas encore d\'avis. Seuls les clients ayant reçu ce produit peuvent en laisser un.</p></div>';
+  return '<div id="' + rid + '"><h3>Avis clients vérifiés · <span class="st" style="color:#e0a100">' + bzStars(d.average) + "</span> " + escapeHTML(String(d.average)) + "/5 (" + Number(d.count) + ")</h3>" +
     (d.reviews || []).map(r => '<div class="bz-rev"><span class="st">' + bzStars(r.rating) + "</span> <b>" + escapeHTML(r.author || "Client") + '</b> <small>✔ achat vérifié</small>' +
       (r.comment ? "<div>" + escapeHTML(r.comment) + "</div>" : "") + (r.seller_reply ? '<div class="rp"><b>Réponse du vendeur :</b> ' + escapeHTML(r.seller_reply) + "</div>" : "") + "</div>").join("") + "</div>";
 }
@@ -6003,7 +6012,7 @@ async function bzLoadReviews(pid) {
     const { data, error } = await sb.rpc("get_product_reviews", { p_product_id: pid });
     if (error || !data) return;
     bzReviews[pid] = data;
-    if (bz.detail === pid) { const box = document.getElementById("bzReviews"); if (box) box.outerHTML = bzReviewsHTML(pid); }
+    if (bz.detail === pid) { const box = document.getElementById("bzReviews-" + pid); if (box) box.outerHTML = bzReviewsHTML(pid); }
   } catch (e) { delete bzReviews[pid]; }
 }
 
@@ -6447,6 +6456,7 @@ function bzOnInput(event) {
   if (!el) return;
   const key = el.dataset.bzInput;
   if (key === "inStock") bz.f.inStock = el.checked;
+  else if (key === "bizOnly") bz.f.bizOnly = el.checked;
   else bz.f[key] = el.value;
   bzRender();
   if (key === "maxPrice") {
