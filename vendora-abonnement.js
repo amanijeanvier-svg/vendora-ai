@@ -67,9 +67,33 @@
       const lim = p.limits && p.limits.max_products != null ? `${p.limits.max_products} produits max` : "Produits illimités";
       const left = el("div"); left.append(el("strong", null, p.name), el("div", "helper-text", `${fmt(p.price_xof)} / ${p.duration_days || 30} jours · ${lim}`));
       const b = el("button", "btn btn-primary", "Choisir"); b.type = "button"; b.addEventListener("click", () => form(panel, store, p, info));
-      row.append(left, b); list.append(row);
+      const acts = el("div"); acts.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+      if (payBase()) { const o = el("button", "btn btn-primary", "Payer en ligne"); o.type = "button"; o.addEventListener("click", () => payOnline(panel, store, p, o)); acts.append(o); b.className = "btn"; b.textContent = "Payer par Mobile Money (manuel)"; }
+      acts.append(b); row.append(left, acts); list.append(row);
     });
     panel.append(list);
+  }
+
+  // Paiement en ligne : actif seulement si l'adresse de la page de paiement est configurée (window.VENDORA_PAY_URL).
+  const payBase = () => String(global.VENDORA_PAY_URL || "");
+  async function payOnline(panel, store, plan, btn) {
+    if (st.busy) return; st.busy = true; btn.disabled = true;
+    const note = panel.querySelector("#aboPayMsg") || (() => { const n = el("p", "helper-text"); n.id = "aboPayMsg"; panel.append(n); return n; })();
+    try {
+      const { data, error } = await st.client.rpc("create_subscription_payment", { p_store: store.id, p_plan: plan.id });
+      if (error) throw error;
+      note.textContent = "Paiement ouvert dans un nouvel onglet. Cette page se met à jour toute seule dès que le paiement est confirmé."; note.style.color = "";
+      global.open(payBase() + encodeURIComponent(data.reference), "_blank", "noopener");
+      for (let i = 0; i < 60; i++) {
+        await new Promise(r => setTimeout(r, 4000));
+        const r = await st.client.rpc("get_my_payment", { p_reference: data.reference });
+        const s = r.data && r.data.status;
+        if (s === "paid") { if (typeof global.showToast === "function") global.showToast("Paiement confirmé : votre formule est activée."); return refresh(); }
+        if (s === "failed" || s === "expired" || s === "cancelled") { note.textContent = s === "failed" ? "Le paiement a été refusé. Vous pouvez réessayer." : "Ce paiement a expiré. Vous pouvez réessayer."; note.style.color = "#c0392b"; return; }
+      }
+      note.textContent = "Paiement non encore confirmé. S'il est fait, actualisez la page dans quelques minutes.";
+    } catch (e) { note.textContent = (e && e.message) || "Erreur"; note.style.color = "#c0392b"; }
+    finally { st.busy = false; btn.disabled = false; }
   }
 
   function form(panel, store, plan, info) {

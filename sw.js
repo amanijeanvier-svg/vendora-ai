@@ -2,8 +2,8 @@
    Règles de sécurité : on ne met JAMAIS en cache les requêtes vers un autre site
    (Supabase, bibliothèques) ni les requêtes non-GET : les données commerciales
    (commandes, stock, clients) viennent toujours du serveur. */
-const CACHE = "vendora-shell-v6";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "vendora-abonnement.js", "vendora-grades.js", "vendora-grades.css"];
+const CACHE = "vendora-shell-v7";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "vendora-abonnement.js", "vendora-config.js", "vendora-grades.js", "vendora-grades.css"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
