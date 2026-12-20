@@ -27,7 +27,7 @@
   }
   function panel() {
     let p = document.getElementById("gradePanel");
-    if (!p) { const a = document.getElementById("aboPanel") || document.getElementById("cloudCommissionPanel"); if (!a) return null; p = document.createElement("div"); p.className = "panel"; p.id = "gradePanel"; a.after(p); }
+    if (!p) { const r = document.getElementById("cloudReviewsPanel"), a = r || document.getElementById("aboPanel") || document.getElementById("cloudCommissionPanel"); if (!a) return null; p = document.createElement("div"); p.className = "panel"; p.id = "gradePanel"; if (r) r.before(p); else a.after(p); }
     return p;
   }
   async function refresh() {

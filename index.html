@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#6554d9">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="./vendora-theme.js"></script>
+<link rel="stylesheet" href="./vendora-dark.css">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -707,6 +709,46 @@ body.buyer-mode{overflow:hidden}
 .diag-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
 .diag-row small{display:block;color:#b3283a;font-size:11.5px;margin-top:2px}
 .auth-foot a{color:var(--primary);font-weight:700;text-decoration:none}
+
+/* ===== Habillage SaaS (surcouche visuelle : aucune logique modifiée) ===== */
+:root{--shadow:0 1px 2px rgba(20,18,50,.05),0 6px 20px rgba(20,18,50,.04);--ring:0 0 0 3px rgba(101,84,217,.22)}
+body{-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"cv11" 1}
+.topbar{background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px)}
+.page-title{font-size:15px;letter-spacing:-.2px}
+.page-subtitle{display:none}
+.page.active{animation:vgFade .22s ease-out}
+@keyframes vgFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sidebar{box-shadow:1px 0 0 var(--border);transition:transform .25s ease}
+.nav-item{position:relative;transition:background .15s,color .15s;padding:10px 12px;margin-bottom:2px}
+.nav-item.active{font-weight:800}
+.nav-item.active::before{content:"";position:absolute;left:-16px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:var(--primary)}
+.nav-label{padding:16px 12px 7px}
+.profile-mini{border:1px solid var(--border);border-radius:14px;margin-bottom:10px;transition:background .15s}
+.profile-mini:hover{background:#faf9ff}
+.btn{transition:background .15s,transform .08s,box-shadow .15s}
+.btn:active{transform:scale(.97)}
+.btn-primary{box-shadow:0 1px 2px rgba(80,64,195,.35),0 4px 12px rgba(101,84,217,.22)}
+.btn:focus-visible,.nav-item:focus-visible,.profile-mini:focus-visible,.tab-item:focus-visible{outline:0;box-shadow:var(--ring)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !important;box-shadow:var(--ring)}
+.card,.panel,.stat-card{border-color:#ececf4;transition:box-shadow .2s,transform .2s}
+.stat-card:hover{box-shadow:0 2px 4px rgba(20,18,50,.06),0 12px 28px rgba(20,18,50,.08);transform:translateY(-1px)}
+.stat-card span{text-transform:uppercase;letter-spacing:.5px;font-size:10px;font-weight:700}
+.stat-card strong{font-size:24px}
+.page-heading h1,.page-heading h2{font-size:24px;letter-spacing:-.7px;font-weight:800}
+.panel h2{font-size:15px;letter-spacing:-.2px}
+/* Barre d'onglets du bas (téléphone) */
+.tabbar{display:none}
+@media(max-width:760px){
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--border);padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+  .tab-item{flex:1;min-width:0;border:0;background:transparent;color:#8a89a0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;font-size:10px;font-weight:700;transition:color .15s,background .15s}
+  .tab-item i{font-style:normal;font-size:19px;line-height:1}
+  .tab-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tab-item.active{color:var(--primary);background:var(--primary-light)}
+  .content{padding-bottom:96px}
+  .cart-floating{bottom:84px}
+  .toast{bottom:86px}
+  .page-title{font-size:16px}
+}
 </style>
 <script src="./vendora-config.js"></script>
 <script src="./vendora-abonnement.js"></script>
@@ -805,15 +847,18 @@ body.buyer-mode{overflow:hidden}
   <button class="nav-item" data-page="orders" onclick="navigate('orders')"><span class="nav-icon">▤</span>Commandes</button>
   <button class="nav-item" data-page="customers" onclick="navigate('customers')"><span class="nav-icon">♙</span>Mes clients</button>
   <button class="nav-item" data-page="store" onclick="navigate('store')"><span class="nav-icon">⌂</span>Ma boutique</button>
+  <button class="nav-item" data-page="subscription" onclick="navigate('subscription')"><span class="nav-icon">★</span>Mon abonnement</button>
+  <button class="nav-item" data-page="reputation" onclick="navigate('reputation')"><span class="nav-icon">✔</span>Ma réputation</button>
 
   <div class="nav-label">ESPACE PUBLIC</div>
   <button class="nav-item" data-page="marketplace" onclick="navigate('marketplace')"><span class="nav-icon">◈</span>Marketplace</button>
 
   <div class="nav-label">CONFIGURATION</div>
+  <button class="nav-item" data-page="account" onclick="navigate('account')"><span class="nav-icon">☺</span>Mon compte</button>
   <button class="nav-item" data-page="settings" onclick="navigate('settings')"><span class="nav-icon">⚙</span>Paramètres</button>
 
   <div class="sidebar-bottom">
-    <div class="profile-mini">
+    <div class="profile-mini" role="button" tabindex="0" style="cursor:pointer" onclick="navigate('account')" onkeydown="if(event.key==='Enter')navigate('account')" aria-label="Ouvrir mon compte">
       <div class="avatar" id="sidebarAvatar">V</div>
       <div>
         <strong id="sidebarName">Ma boutique</strong>
@@ -824,6 +869,13 @@ body.buyer-mode{overflow:hidden}
   </div>
 </aside>
 
+<nav class="tabbar" aria-label="Navigation principale">
+  <button class="tab-item active" data-page="dashboard" onclick="navigate('dashboard')"><i>▦</i><span>Accueil</span></button>
+  <button class="tab-item" data-page="products" onclick="navigate('products')"><i>◇</i><span>Produits</span></button>
+  <button class="tab-item" data-page="orders" onclick="navigate('orders')"><i>▤</i><span>Commandes</span></button>
+  <button class="tab-item" data-page="store" onclick="navigate('store')"><i>⌂</i><span>Boutique</span></button>
+  <button class="tab-item" onclick="toggleSidebar()"><i>☰</i><span>Menu</span></button>
+</nav>
 <div class="overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
 <main class="main">
@@ -1173,7 +1225,7 @@ body.buyer-mode{overflow:hidden}
         <div class="page-heading">
           <div>
             <h1>Ma boutique</h1>
-            <p>Personnalisez les informations visibles par vos clients.</p>
+            <p>Les informations visibles par vos clients : présentation, livraison, paiements acceptés et partage.</p>
           </div>
         </div>
 
@@ -1229,16 +1281,6 @@ body.buyer-mode{overflow:hidden}
           </div>
         </div>
 
-        <div class="panel" id="cloudReviewsPanel">
-          <h2>Avis clients</h2>
-          <div id="reviewsBody" class="helper-text">Chargement…</div>
-        </div>
-
-        <div class="panel" id="cloudCommissionPanel">
-          <h2>Commission VENDORA</h2>
-          <p class="helper-text" id="commissionBody">Chargement…</p>
-        </div>
-
         <div class="panel">
           <h2>Partager ma boutique</h2>
           <p class="helper-text">Diffusez vos produits publiés (en stock) sur WhatsApp, Facebook ou TikTok. La vitrine téléchargeable est une page web autonome : envoyez-la par WhatsApp ou mettez-la en ligne sur un hébergement gratuit. C'est une photo de votre catalogue à un instant donné : refaites l'export après chaque changement. Elle ne gère ni paiement ni compte client.</p>
@@ -1248,6 +1290,46 @@ body.buyer-mode{overflow:hidden}
             <button class="btn btn-light" onclick="downloadStorefront()">Télécharger ma vitrine (HTML)</button>
           </div>
         </div>
+      </section>
+
+      <!-- MON ABONNEMENT -->
+      <section class="page" id="page-subscription">
+        <div class="page-heading"><div><h1>Mon abonnement</h1><p>Votre formule, votre essai gratuit et la commission VENDORA.</p></div></div>
+        <div class="panel" id="cloudCommissionPanel">
+          <h2>Commission VENDORA</h2>
+          <p class="helper-text" id="commissionBody">Chargement…</p>
+        </div>
+
+      </section>
+
+      <!-- MA RÉPUTATION -->
+      <section class="page" id="page-reputation">
+        <div class="page-heading"><div><h1>Ma réputation</h1><p>Votre grade vendeur, votre badge et les avis de vos clients.</p></div></div>
+        <div class="panel" id="cloudReviewsPanel">
+          <h2>Avis clients</h2>
+          <div id="reviewsBody" class="helper-text">Chargement…</div>
+        </div>
+
+      </section>
+
+      <!-- MON COMPTE -->
+      <section class="page" id="page-account">
+        <div class="page-heading"><div><h1>Mon compte</h1><p>Vos informations de connexion et l'état de la synchronisation.</p></div></div>
+        <div class="panel settings-panel">
+          <h2>Mon compte</h2>
+          <div class="form-group">
+            <label for="accountEmail">Adresse e-mail</label>
+            <input id="accountEmail" type="text" readonly>
+          </div>
+          <div class="form-group">
+            <label for="accountName">Nom du compte</label>
+            <input id="accountName" type="text" readonly>
+          </div>
+          <p class="small-note" style="margin-bottom:10px">Vos données sont séparées par compte sur cet appareil. Voici l'état réel de la synchronisation avec le cloud :</p>
+          <div class="cloud-status" id="cloudStatusList"></div>
+          <button class="btn btn-outline" onclick="signOutUser()">Se déconnecter</button>
+        </div>
+
       </section>
 
       <!-- MARKETPLACE -->
@@ -1310,21 +1392,6 @@ body.buyer-mode{overflow:hidden}
             <small class="helper-text">Un article est signalé quand son stock est inférieur ou égal à ce nombre.</small>
           </div>
           <button class="btn btn-primary" onclick="saveSettings()">Enregistrer les paramètres</button>
-        </div>
-
-        <div class="panel settings-panel">
-          <h2>Mon compte</h2>
-          <div class="form-group">
-            <label for="accountEmail">Adresse e-mail</label>
-            <input id="accountEmail" type="text" readonly>
-          </div>
-          <div class="form-group">
-            <label for="accountName">Nom du compte</label>
-            <input id="accountName" type="text" readonly>
-          </div>
-          <p class="small-note" style="margin-bottom:10px">Vos données sont séparées par compte sur cet appareil. Voici l'état réel de la synchronisation avec le cloud :</p>
-          <div class="cloud-status" id="cloudStatusList"></div>
-          <button class="btn btn-outline" onclick="signOutUser()">Se déconnecter</button>
         </div>
 
         <div class="panel settings-panel">
@@ -1692,6 +1759,9 @@ const PAGE_TITLES = {
   orders: "Commandes",
   customers: "Mes clients",
   store: "Ma boutique",
+  subscription: "Mon abonnement",
+  reputation: "Ma réputation",
+  account: "Mon compte",
   marketplace: "Marketplace",
   settings: "Paramètres"
 };
