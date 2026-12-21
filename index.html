@@ -710,6 +710,34 @@ body.buyer-mode{overflow:hidden}
 .diag-row small{display:block;color:#b3283a;font-size:11.5px;margin-top:2px}
 .auth-foot a{color:var(--primary);font-weight:700;text-decoration:none}
 
+
+/* ===== Marketplace : cartes compactes, barre Trier/Filtrer ===== */
+.bz-card{cursor:pointer;transition:box-shadow .2s,transform .2s}
+.bz-card:hover{box-shadow:0 2px 4px rgba(20,18,50,.06),0 12px 26px rgba(20,18,50,.09);transform:translateY(-1px)}
+.bz-card-body{padding:9px 10px 12px;padding-right:50px}
+.bz-card-body strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.bz-card-body .bz-price{font-size:15px;display:block;margin-bottom:2px}
+.bz-card-body .vg-meta{margin-top:6px}
+.bz-free{color:var(--green) !important;font-weight:700}
+.bz-rate{display:block;font-size:12px;font-weight:700;margin:1px 0 2px}.bz-rate b{color:#e0a100}.bz-rate em{font-style:normal;font-weight:500;color:var(--muted)}
+.bz-tags{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;pointer-events:none}
+.bz-tag{border-radius:7px;font-size:10px;font-weight:800;padding:3px 8px;background:#202033;color:#fff}
+.bz-tag.warn{background:#fff3df;color:#9a5a00}.bz-tag.new{background:#e9f8f1;color:#0f7a52}
+.bz-plus{position:absolute;right:9px;bottom:9px;width:34px;height:34px;border-radius:50%;border:0;background:var(--primary);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px rgba(101,84,217,.35);transition:transform .08s}
+.bz-plus:active{transform:scale(.92)}
+.bz-fbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;background:#202033;color:#fff;border-radius:999px;box-shadow:0 8px 26px rgba(20,18,50,.35);padding:4px}
+.bz-fbar button{border:0;background:transparent;color:#fff;font-weight:800;font-size:13px;padding:11px 16px;border-radius:999px;white-space:nowrap}
+.bz-fbar i{width:1px;height:22px;background:#ffffff44}
+.bz-fbar b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--primary);font-size:10px;margin-left:4px}
+.bz-fsheet{position:fixed;inset:0;z-index:9;background:#0006;display:flex;align-items:flex-end;justify-content:center}
+.bz-fsheet[hidden]{display:none}
+.bz-fsheet-inner{background:#fff;width:min(560px,100%);max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px max(22px,env(safe-area-inset-bottom));display:grid;gap:12px;animation:bzUp .22s ease-out}
+@keyframes bzUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.bz-fhead{display:flex;justify-content:space-between;align-items:center}.bz-fhead h2{font-size:18px}
+.bz-close-f{border:0;background:#f1f1f6;border-radius:50%;width:34px;height:34px;font-size:20px}
+.bz-flabel{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.bz-flabel select,.bz-flabel input{border:1px solid var(--border);border-radius:10px;padding:11px;font-size:14px;background:#fff;color:var(--text);width:100%}
+.bz-frow{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:4px}
 /* ===== Habillage SaaS (surcouche visuelle : aucune logique modifiée) ===== */
 :root{--shadow:0 1px 2px rgba(20,18,50,.05),0 6px 20px rgba(20,18,50,.04);--ring:0 0 0 3px rgba(101,84,217,.22)}
 body{-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"cv11" 1}
@@ -5818,6 +5846,12 @@ async function bzLoadCatalog() {
       if (!pop.error) (pop.data || []).forEach(r => { bz.popular[r.product_id] = Number(r.score) || 0; });
     } catch (error) { /* classement facultatif */ }
 
+    bz.ratings = {};
+    try {
+      const rt = await sb.rpc("get_product_ratings");
+      if (!rt.error && rt.data && typeof rt.data === "object") bz.ratings = rt.data;
+    } catch (error) { /* notes facultatives */ }
+
     try {
       bz.grades = window.VendoraGrades ? await window.VendoraGrades.fetchTop(sb, 50) : [];
       bz.gradeById = {}; bz.grades.forEach(g => { bz.gradeById[g.store_id] = g; });
@@ -5941,44 +5975,98 @@ function bzCategories() {
 
 /* -------- Vues -------- */
 
+function bzRatingHTML(pid) {
+  const r = bz.ratings && bz.ratings[pid];
+  if (!r || !Number(r.count)) return "";
+  return `<span class="bz-rate" aria-label="Note ${escapeHTML(String(r.average))} sur 5, ${Number(r.count)} avis"><b>★</b> ${escapeHTML(String(r.average))} <em>(${Number(r.count)})</em></span>`;
+}
+
 function bzProductCard(p) {
-  const store = bz.stores[p.storeId];
-  const out = bzStock(p) <= 0;
+  const store = bz.stores[p.storeId] || {};
+  const stock = bzStock(p), out = stock <= 0;
+  const g = bz.gradeById && bz.gradeById[p.storeId];
+  const tags = [];
+  if (out) tags.push('<span class="bz-tag dark">Épuisé</span>');
+  else if (stock <= 3) tags.push('<span class="bz-tag warn">Stock limité</span>');
+  if (!out && p.createdAt && Date.now() - p.createdAt < 7 * 864e5) tags.push('<span class="bz-tag new">Nouveau</span>');
+  const free = store.delivery_fee != null && Number(store.delivery_fee) === 0;
+  const plus = out ? "" : p.variants.length
+    ? `<button type="button" class="bz-plus" data-bz="open" data-id="${escapeHTML(p.id)}" aria-label="Choisir une option">+</button>`
+    : `<button type="button" class="bz-plus" data-bz="quick-add" data-id="${escapeHTML(p.id)}" aria-label="Ajouter au panier">+</button>`;
   return `
-    <button type="button" class="bz-card ${out ? "out" : ""}" data-bz="open" data-id="${escapeHTML(p.id)}">
+    <article class="bz-card ${out ? "out" : ""}" data-bz="open" data-id="${escapeHTML(p.id)}" role="button" tabindex="0">
       ${bzImg(p, "bz-card-img")}
-      ${out ? '<span class="bz-badge">Épuisé</span>' : ""}
+      ${tags.length ? `<div class="bz-tags">${tags.join("")}</div>` : ""}
       <div class="bz-card-body">
         <strong>${escapeHTML(p.name)}</strong>
         <span class="bz-price">${money(p.price)}</span>
-        <small>${escapeHTML(store ? store.name : "")}${store && store.city ? " · " + escapeHTML(store.city) : ""}</small>
+        ${bzRatingHTML(p.id)}
+        <small>${escapeHTML(store.name || "")}${store.city ? " · " + escapeHTML(store.city) : ""}</small>
+        ${free ? '<small class="bz-free">🚚 Livraison offerte</small>' : ""}
+        ${window.VendoraGrades && g ? window.VendoraGrades.meta(g) : ""}
       </div>
-    </button>`;
+      ${plus}
+    </article>`;
+}
+
+function bzFilterPool(storeId) { return storeId ? bz.products.filter(p => p.storeId === storeId) : bz.products; }
+
+function bzFilterCount() {
+  const f = bz.f; let n = 0;
+  if (f.size) n++; if (f.color) n++; if (f.maxPrice) n++; if (f.sort !== "new") n++; if (!f.inStock) n++;
+  return n;
 }
 
 function bzFiltersHTML(storeId) {
   const f = bz.f;
-  const pool = storeId ? bz.products.filter(p => p.storeId === storeId) : bz.products;
-  const cats = Array.from(new Set(pool.map(p => p.category))).sort((a, b) => a.localeCompare(b, "fr"));
-  const sizes = Array.from(new Set(pool.flatMap(p => p.variants.map(v => v.size).concat(p.sizes)).filter(Boolean))).sort();
-  const colors = Array.from(new Set(pool.flatMap(p => p.variants.map(v => v.color).concat(p.colors)).filter(Boolean))).sort();
+  bz.filterStore = storeId || null;
+  const cats = Array.from(new Set(bzFilterPool(storeId).map(p => p.category))).sort((a, b) => a.localeCompare(b, "fr"));
+  const n = bzFilterCount();
   return `
     <div class="bz-chips">
       <button type="button" class="bz-chip ${f.cat === "" ? "active" : ""}" data-bz="cat" data-v="">Tout</button>
       ${cats.map(c => `<button type="button" class="bz-chip ${f.cat === c ? "active" : ""}" data-bz="cat" data-v="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join("")}
     </div>
-    <div class="bz-filters">
-      <select data-bz-input="sort" aria-label="Trier">
-        <option value="new" ${f.sort === "new" ? "selected" : ""}>Nouveautés</option>
-        <option value="popular" ${f.sort === "popular" ? "selected" : ""}>Populaires</option>
-        <option value="price_asc" ${f.sort === "price_asc" ? "selected" : ""}>Prix croissant</option>
-        <option value="price_desc" ${f.sort === "price_desc" ? "selected" : ""}>Prix décroissant</option>
-      </select>
-      <select data-bz-input="size" aria-label="Taille"><option value="">Toutes tailles</option>${sizes.map(s => `<option ${f.size === s ? "selected" : ""}>${escapeHTML(s)}</option>`).join("")}</select>
-      <select data-bz-input="color" aria-label="Couleur"><option value="">Toutes couleurs</option>${colors.map(s => `<option ${f.color === s ? "selected" : ""}>${escapeHTML(s)}</option>`).join("")}</select>
-      <input data-bz-input="maxPrice" type="number" min="0" step="500" inputmode="numeric" placeholder="Prix max" value="${escapeHTML(f.maxPrice)}" aria-label="Prix maximum">
-      <label class="bz-check"><input type="checkbox" data-bz-input="inStock" ${f.inStock ? "checked" : ""}> Disponibles</label>
+    <div class="bz-fbar" role="group" aria-label="Trier et filtrer">
+      <button type="button" data-bz="fsheet" data-v="sort">Trier par ⇅</button><i></i>
+      <button type="button" data-bz="fsheet" data-v="all">Filtrer ☰${n ? ` <b>${n}</b>` : ""}</button>
     </div>`;
+}
+
+function bzFilterSheetHTML() {
+  const f = bz.f, pool = bzFilterPool(bz.filterStore);
+  const sizes = Array.from(new Set(pool.flatMap(p => p.variants.map(v => v.size).concat(p.sizes)).filter(Boolean))).sort();
+  const colors = Array.from(new Set(pool.flatMap(p => p.variants.map(v => v.color).concat(p.colors)).filter(Boolean))).sort();
+  const opt = (v, t) => `<option value="${v}" ${f.sort === v ? "selected" : ""}>${t}</option>`;
+  const count = bzFilteredProducts(bz.filterStore).length;
+  return `
+    <div class="bz-fsheet-inner" role="dialog" aria-label="Trier et filtrer">
+      <div class="bz-fhead"><h2>Trier et filtrer</h2><button type="button" class="bz-close-f" data-bz="fsheet-close" aria-label="Fermer">×</button></div>
+      <label class="bz-flabel">Trier par
+        <select data-bz-input="sort">${opt("new", "Nouveautés")}${opt("popular", "Populaires")}${opt("price_asc", "Prix croissant")}${opt("price_desc", "Prix décroissant")}</select></label>
+      <label class="bz-flabel">Taille
+        <select data-bz-input="size"><option value="">Toutes tailles</option>${sizes.map(x => `<option ${f.size === x ? "selected" : ""}>${escapeHTML(x)}</option>`).join("")}</select></label>
+      <label class="bz-flabel">Couleur
+        <select data-bz-input="color"><option value="">Toutes couleurs</option>${colors.map(x => `<option ${f.color === x ? "selected" : ""}>${escapeHTML(x)}</option>`).join("")}</select></label>
+      <label class="bz-flabel">Prix maximum (FCFA)
+        <input data-bz-input="maxPrice" type="number" min="0" step="500" inputmode="numeric" placeholder="Ex. 15000" value="${escapeHTML(f.maxPrice)}"></label>
+      <label class="bz-check"><input type="checkbox" data-bz-input="inStock" ${f.inStock ? "checked" : ""}> Produits disponibles seulement</label>
+      <div class="bz-frow">
+        <button type="button" class="bz-btn" data-bz="fsheet-reset">Réinitialiser</button>
+        <button type="button" class="bz-btn primary" data-bz="fsheet-close" id="bzFApply">Voir ${count} produit${count > 1 ? "s" : ""}</button>
+      </div>
+    </div>`;
+}
+
+function bzFilterSheet(open) {
+  let el = document.getElementById("bzFSheet");
+  if (!el) {
+    el = document.createElement("div"); el.id = "bzFSheet"; el.className = "bz-fsheet"; el.hidden = true;
+    document.getElementById("buyerApp").appendChild(el);
+  }
+  if (open) { el.innerHTML = bzFilterSheetHTML(); el.hidden = false; }
+  else if (open === false) el.hidden = true;
+  else if (!el.hidden) { const b = document.getElementById("bzFApply"); if (b) { const c = bzFilteredProducts(bz.filterStore).length; b.textContent = "Voir " + c + " produit" + (c > 1 ? "s" : ""); } }
 }
 
 function bzHomeView() {
@@ -6504,6 +6592,10 @@ function bzOnClick(event) {
       bzRender();
     }
   }
+  else if (act === "quick-add") { event.stopPropagation(); if (bzAddToCart(el.dataset.id, null, 1)) { bzToast("Ajouté au panier."); bzUpdateCartBadge(); } }
+  else if (act === "fsheet") bzFilterSheet(true);
+  else if (act === "fsheet-close") { bzFilterSheet(false); bzRender(); }
+  else if (act === "fsheet-reset") { bz.f.sort = "new"; bz.f.size = ""; bz.f.color = ""; bz.f.maxPrice = ""; bz.f.inStock = true; bzRender(); bzFilterSheet(true); }
   else if (act === "line+") bzLineChange(el.dataset.p, el.dataset.var, 1);
   else if (act === "line-") bzLineChange(el.dataset.p, el.dataset.var, -1);
   else if (act === "line-del") bzLineChange(el.dataset.p, el.dataset.var, "del");
@@ -6530,6 +6622,7 @@ function bzOnInput(event) {
   else if (key === "bizOnly") bz.f.bizOnly = el.checked;
   else bz.f[key] = el.value;
   bzRender();
+  bzFilterSheet();
   if (key === "maxPrice") {
     const again = document.querySelector('[data-bz-input="maxPrice"]');
     if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
@@ -6574,6 +6667,7 @@ function initBuyerApp() {
   const root = document.getElementById("buyerApp");
   if (!root) return;
   root.addEventListener("click", bzOnClick);
+  root.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("article.bz-card")) { e.preventDefault(); e.target.click(); } });
   root.addEventListener("change", bzOnInput);
   root.addEventListener("input", event => { if (event.target.matches('[data-bz-input="maxPrice"]')) bzOnInput(event); });
   root.addEventListener("submit", bzOnSubmit);
