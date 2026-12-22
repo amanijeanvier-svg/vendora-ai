@@ -91,6 +91,7 @@
     if (typeof global.showToast === "function") global.showToast("Votre demande est enregistrée.");
     refresh();
   }
+  function isWave(u) { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "wave.com" || x.hostname.endsWith(".wave.com")); } catch (e) { return false; } }
   function linkBlock(r) {
     const box = el("div"); box.id = "aboLinkBox"; box.style.cssText = "margin:10px 0;padding:12px;border:2px solid #27ae60;border-radius:12px;display:grid;gap:8px";
     box.append(el("strong", null, `Ma demande : ${r.plan_name} · ${fmt(r.amount_xof)} · Réf. ${r.reference}`));
@@ -99,6 +100,9 @@
     cancel.addEventListener("click", async () => { if (st.busy || !global.confirm("Annuler cette demande ?")) return; st.busy = true; const { error } = await st.client.rpc("cancel_payment_link", { p_id: r.id }); st.busy = false; if (error) { msg.textContent = error.message; return; } refresh(); });
     if (r.status === "requested") {
       msg.textContent = "Votre demande est enregistrée. Vous recevrez votre lien de paiement dans quelques heures. Cette page l'affichera ici.";
+      box.append(msg, cancel);
+    } else if (r.status === "link_sent" && !isWave(r.payment_url)) {
+      msg.textContent = "Le lien de paiement est en cours de vérification par VENDORA. Revenez dans quelques instants.";
       box.append(msg, cancel);
     } else if (r.status === "link_sent") {
       msg.textContent = `1) Touchez « Payer avec Wave » et payez exactement ${fmt(r.amount_xof)}. Indiquez la référence ${r.reference} si Wave le permet. 2) Revenez ici et touchez « J'ai payé ».`;
