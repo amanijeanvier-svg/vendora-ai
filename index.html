@@ -702,6 +702,21 @@ body.buyer-mode{overflow:hidden}
 .entry-card small{display:block;color:var(--muted);font-size:13px;line-height:1.4}
 .entry-install{margin-top:6px}
 .auth-market{display:block;text-align:center;margin-top:14px;font-size:13px;font-weight:800;color:var(--primary);text-decoration:none}
+.bz-hero{background:linear-gradient(135deg,#5b45e0,#8a5cf6);color:#fff;border-radius:16px;padding:18px 16px;margin-bottom:14px}
+.bz-hero h1{font-size:18px;line-height:1.25;margin:0 0 6px;color:#fff}.bz-hero p{margin:0;font-size:12.5px;opacity:.92}
+.bz-sec{margin:0 0 18px}.bz-sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.bz-sec-head h2{font-size:16px;margin:0}.bz-sec-head button{border:0;background:none;color:var(--primary);font-weight:700;font-size:13px;padding:4px}
+.bz-catrail{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.bz-cat{flex:0 0 74px;border:0;background:none;display:grid;justify-items:center;gap:5px;padding:0;color:inherit;font:inherit}
+.bz-cat i{font-style:normal;font-size:26px;width:58px;height:58px;border-radius:50%;background:#ecebf6;display:grid;place-items:center}
+.bz-cat span{font-size:11.5px;font-weight:600;text-align:center;line-height:1.2;overflow-wrap:anywhere}
+.bz-hrail{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.bz-hitem{flex:0 0 150px;scroll-snap-align:start}.bz-hitem.wide{flex-basis:230px}
+.bz-menu{position:fixed;inset:0;z-index:12;background:#0006;display:flex;justify-content:flex-end}.bz-menu[hidden]{display:none}
+.bz-menu-panel{width:min(320px,86vw);height:100%;background:#fff;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;box-shadow:-8px 0 30px #0003}
+.bz-mitem{border:0;background:none;text-align:left;padding:13px 10px;border-radius:10px;font-size:15px;font-weight:600;color:inherit}.bz-mitem:active{background:#ecebf6}
+.bz-mitem[hidden]{display:none}.bz-msep{height:1px;background:var(--border);margin:10px 0}.bz-mnote{font-size:12px;color:var(--muted);margin:2px 10px}
+.bz-mitem.sell{color:var(--primary)}.bz-sell{font-weight:600;opacity:.8}
 .bz-footer{text-align:center;font-size:12px;color:var(--muted);margin-top:34px;padding-top:14px;border-top:1px solid var(--border)}
 .bz-footer a{color:var(--primary);font-weight:700;text-decoration:none}
 .bz-legal h1{font-size:21px}
@@ -1726,14 +1741,25 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
     <div class="bz-bar">
       <button type="button" class="bz-brand" data-bz="home"><i>V</i> VENDORA</button>
       <div class="bz-actions">
-        <button type="button" class="bz-iconbtn" data-bz="track-form" onclick="bzGo('#m/suivi')">Suivi</button>
         <button type="button" class="bz-iconbtn" data-bz="cart" aria-label="Panier">🛒<span class="bz-count" id="bzCartCount" hidden>0</span></button>
-        <button type="button" class="bz-linkbtn" data-install hidden onclick="installApp()">Installer</button>
-        <button type="button" class="bz-linkbtn" id="bzSellerLink">Espace vendeur</button>
+        <button type="button" class="bz-iconbtn" data-bz="menu" aria-label="Menu">☰</button>
       </div>
     </div>
     <div class="bz-search" id="bzSearchWrap"><input id="bzSearch" type="search" placeholder="Rechercher un produit ou une boutique…" autocomplete="off"></div>
   </header>
+  <div class="bz-menu" id="bzMenu" hidden>
+    <div class="bz-menu-panel" role="dialog" aria-label="Menu">
+      <div class="bz-fhead"><h2>Menu</h2><button type="button" class="bz-close-f" data-bz="menu-close" aria-label="Fermer">×</button></div>
+      <button type="button" class="bz-mitem" data-bz="menu-go" data-v="home">🏠 Accueil du marché</button>
+      <button type="button" class="bz-mitem" data-bz="menu-go" data-v="stores">🏬 Toutes les boutiques</button>
+      <button type="button" class="bz-mitem" data-bz="menu-go" data-v="track">📦 Suivre ma commande</button>
+      <button type="button" class="bz-mitem" data-bz="menu-go" data-v="aide">💬 Aide</button>
+      <button type="button" class="bz-mitem" data-install hidden onclick="installApp()">📲 Installer l'application</button>
+      <div class="bz-msep"></div>
+      <p class="bz-mnote">Vous êtes commerçant ?</p>
+      <button type="button" class="bz-mitem sell" id="bzSellerLink">Vendre sur VENDORA</button>
+    </div>
+  </div>
   <main class="bz-main" id="bzMain"></main>
   <div class="bz-sheet" id="bzSheet" hidden></div>
   <div class="bz-toast" id="bzToast" role="status"></div>
@@ -5761,6 +5787,7 @@ const bz = {
   loaded: false, loading: false, error: "",
   products: [], stores: {}, popular: {},
   f: { q: "", cat: "", sort: "new", size: "", color: "", maxPrice: "", inStock: true, bizOnly: false },
+  showAll: false,
   grades: [], gradeById: {},
   tab: "products",
   cart: [], profile: {},
@@ -5892,6 +5919,7 @@ function bzFilteredProducts(storeId) {
   });
   if (f.sort === "price_asc") list.sort((a, b) => a.price - b.price);
   else if (f.sort === "price_desc") list.sort((a, b) => b.price - a.price);
+  else if (f.sort === "rated") { const R = pid => (bz.ratings && bz.ratings[pid]) || { average: 0, count: 0 }; list.sort((a, b) => Number(R(b.id).average) - Number(R(a.id).average) || Number(R(b.id).count) - Number(R(a.id).count) || b.createdAt - a.createdAt); }
   else if (f.sort === "popular") list.sort((a, b) => (bz.popular[b.id] || 0) - (bz.popular[a.id] || 0) || b.createdAt - a.createdAt);
   else list.sort((a, b) => b.createdAt - a.createdAt);
   return list;
@@ -6043,7 +6071,7 @@ function bzFilterSheetHTML() {
     <div class="bz-fsheet-inner" role="dialog" aria-label="Trier et filtrer">
       <div class="bz-fhead"><h2>Trier et filtrer</h2><button type="button" class="bz-close-f" data-bz="fsheet-close" aria-label="Fermer">×</button></div>
       <label class="bz-flabel">Trier par
-        <select data-bz-input="sort">${opt("new", "Nouveautés")}${opt("popular", "Populaires")}${opt("price_asc", "Prix croissant")}${opt("price_desc", "Prix décroissant")}</select></label>
+        <select data-bz-input="sort">${opt("new", "Nouveautés")}${opt("popular", "Populaires")}${opt("rated", "Mieux notés")}${opt("price_asc", "Prix croissant")}${opt("price_desc", "Prix décroissant")}</select></label>
       <label class="bz-flabel">Taille
         <select data-bz-input="size"><option value="">Toutes tailles</option>${sizes.map(x => `<option ${f.size === x ? "selected" : ""}>${escapeHTML(x)}</option>`).join("")}</select></label>
       <label class="bz-flabel">Couleur
@@ -6069,7 +6097,47 @@ function bzFilterSheet(open) {
   else if (!el.hidden) { const b = document.getElementById("bzFApply"); if (b) { const c = bzFilteredProducts(bz.filterStore).length; b.textContent = "Voir " + c + " produit" + (c > 1 ? "s" : ""); } }
 }
 
+const BZ_ICONS = [[/robe|v[êe]tement|mode|habit|tenue|pagne|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/sac/i, "👜"], [/bijou|montre/i, "💍"], [/beaut|cosm|parfum|soin|cheveu|perruque/i, "💄"], [/t[ée]l[ée]phone|[ée]lectro|informatique|ordinateur/i, "📱"], [/maison|d[ée]co|cuisine|meuble/i, "🏠"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/enfant|b[ée]b[ée]|jouet/i, "🧸"], [/sport|fitness/i, "⚽"], [/auto|moto|v[ée]hicule/i, "🚗"], [/livre|papeterie|[ée]cole/i, "📚"], [/accessoire|lunette/i, "🕶️"]];
+function bzCatIcon(c) { const m = BZ_ICONS.find(x => x[0].test(c)); return m ? m[1] : "🛍️"; }
+
+function bzRail(title, products, seeAll) {
+  if (!products.length) return "";
+  return `<section class="bz-sec"><div class="bz-sec-head"><h2>${title}</h2>${seeAll ? `<button type="button" data-bz="see" data-v="${escapeHTML(seeAll)}">Voir tout ›</button>` : ""}</div>
+    <div class="bz-hrail">${products.map(p => `<div class="bz-hitem">${bzProductCard(p)}</div>`).join("")}</div></section>`;
+}
+
+function bzMarketHome() {
+  const inStock = bz.products.filter(p => bzStock(p) > 0);
+  const stores = Object.values(bz.stores);
+  const cats = {}; inStock.forEach(p => { cats[p.category] = (cats[p.category] || 0) + 1; });
+  const catList = Object.keys(cats).sort((a, b) => cats[b] - cats[a] || a.localeCompare(b, "fr"));
+  const R = pid => (bz.ratings && bz.ratings[pid]) || null;
+  const news = inStock.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 12);
+  const pop = inStock.filter(p => (bz.popular[p.id] || 0) > 0).sort((a, b) => (bz.popular[b.id] || 0) - (bz.popular[a.id] || 0)).slice(0, 12);
+  const rated = inStock.filter(p => R(p.id) && Number(R(p.id).count) > 0 && Number(R(p.id).average) >= 4).sort((a, b) => Number(R(b.id).average) - Number(R(a.id).average) || Number(R(b.id).count) - Number(R(a.id).count)).slice(0, 12);
+  const free = inStock.filter(p => { const s = bz.stores[p.storeId]; return s && s.delivery_fee != null && Number(s.delivery_fee) === 0; }).slice(0, 12);
+  const top = (bz.grades || []).map(g => stores.find(s => s.id === g.store_id)).filter(Boolean).slice(0, 8);
+  const topStores = top.length ? `<section class="bz-sec"><div class="bz-sec-head"><h2>🏆 Meilleures boutiques</h2><button type="button" data-bz="tab" data-v="stores">Voir tout ›</button></div><div class="bz-hrail">${top.map(s => `<div class="bz-hitem wide">${bzStoreCard(s)}</div>`).join("")}</div></section>` : "";
+  const catSecs = catList.filter(c => cats[c] >= 2).slice(0, 4).map(c => bzRail(`${bzCatIcon(c)} ${escapeHTML(c)}`, inStock.filter(p => p.category === c).slice(0, 12), "cat:" + c)).join("");
+  return `
+    <section class="bz-hero"><h1>Le marché en ligne des boutiques de Côte d'Ivoire</h1>
+      <p>${inStock.length} produit${inStock.length > 1 ? "s" : ""} · ${stores.length} boutique${stores.length > 1 ? "s" : ""}</p></section>
+    <section class="bz-sec"><div class="bz-sec-head"><h2>Catégories</h2></div>
+      <div class="bz-catrail"><button type="button" class="bz-cat" data-bz="all"><i>🛒</i><span>Tout voir</span></button>
+      ${catList.map(c => `<button type="button" class="bz-cat" data-bz="cat" data-v="${escapeHTML(c)}"><i>${bzCatIcon(c)}</i><span>${escapeHTML(c)}</span></button>`).join("")}</div></section>
+    ${bzRail("🆕 Nouveautés", news, "sort:new")}
+    ${bzRail("🔥 Les plus populaires", pop, "sort:popular")}
+    ${bzRail("⭐ Bien notés", rated, "sort:rated")}
+    ${bzRail("🚚 Livraison offerte", free, "")}
+    ${topStores}
+    ${catSecs}`;
+}
+
 function bzHomeView() {
+  const marketMode = bz.tab !== "stores" && !bz.showAll && !bz.f.q.trim() && !bz.f.cat && bzFilterCount() === 0 && bz.products.length > 0;
+  if (marketMode) return `<div class="bz-tabs">
+      <button type="button" class="active" data-bz="tab" data-v="products">Produits</button>
+      <button type="button" data-bz="tab" data-v="stores">Boutiques (${Object.keys(bz.stores).length})</button></div>${bzMarketHome()}`;
   const list = bzFilteredProducts(null);
   const stores = Object.values(bz.stores).sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return `
@@ -6081,6 +6149,7 @@ function bzHomeView() {
       ${window.VendoraGrades ? window.VendoraGrades.topHTML(bz.grades, bz.f.bizOnly) : ""}
       <div class="bz-store-list">${stores.map(s => bzStoreCard(s)).join("") || '<p class="bz-empty">Aucune boutique pour le moment.</p>'}</div>
     ` : `
+      <button type="button" class="bz-back" data-bz="market">‹ Accueil du marché</button>
       ${bzFiltersHTML(null)}
       ${list.length ? `<div class="bz-grid">${list.map(bzProductCard).join("")}</div>` : `<p class="bz-empty">${bz.products.length ? "Aucun produit ne correspond à votre recherche." : "Aucun produit n'est disponible pour le moment."}</p>`}
     `}`;
@@ -6394,7 +6463,7 @@ function bzRender() {
   const searchBox = document.getElementById("bzSearchWrap");
   if (searchBox) searchBox.hidden = !["home", "store"].includes(route.name);
   const back = document.getElementById("bzSellerLink");
-  if (back) back.textContent = currentUser ? "Mon espace vendeur" : "Espace vendeur";
+  if (back) back.textContent = currentUser ? "Mon espace vendeur" : "Vendre sur VENDORA";
   bzUpdateCartBadge();
 
   if (bz.loading && !bz.loaded) { main.innerHTML = '<p class="bz-empty">Chargement des produits…</p>'; return; }
@@ -6570,13 +6639,24 @@ function bzOnClick(event) {
 
   if (act === "open") bzOpenDetail(el.dataset.id);
   else if (act === "close-detail") { bz.detail = null; bzRender(); }
-  else if (act === "home") { bz.detail = null; bzGo("#m"); }
+  else if (act === "home") { bz.detail = null; bz.showAll = false; bz.f.cat = ""; bz.tab = "products"; bzGo("#m"); bzRender(); }
   else if (act === "cart") bzGo("#m/panier");
   else if (act === "checkout") { bz.checkoutError = ""; bzGo("#m/commande"); }
   else if (act === "reload") bzLoadCatalog();
   else if (act === "legal") { bz.detail = null; bzGo("#m/legal/" + v); }
   else if (act === "tab") { bz.tab = v; bzRender(); }
-  else if (act === "cat") { bz.f.cat = v; bzRender(); }
+  else if (act === "cat") { bz.f.cat = v; bz.showAll = true; bzRender(); window.scrollTo(0, 0); }
+  else if (act === "all") { bz.showAll = true; bzRender(); window.scrollTo(0, 0); }
+  else if (act === "market") { bz.showAll = false; bz.f.cat = ""; bz.f.q = ""; const sb2 = document.getElementById("bzSearch"); if (sb2) sb2.value = ""; bz.f.sort = "new"; bz.f.size = ""; bz.f.color = ""; bz.f.maxPrice = ""; bz.f.inStock = true; bzRender(); window.scrollTo(0, 0); }
+  else if (act === "see") { const [k, ...r] = String(v).split(":"), val = r.join(":"); bz.showAll = true; if (k === "sort") { bz.f.sort = val; bz.f.cat = ""; } else if (k === "cat") { bz.f.cat = val; } bzRender(); window.scrollTo(0, 0); }
+  else if (act === "menu") { const m = document.getElementById("bzMenu"); if (m) m.hidden = false; }
+  else if (act === "menu-close") { const m = document.getElementById("bzMenu"); if (m) m.hidden = true; }
+  else if (act === "menu-go") {
+    const m = document.getElementById("bzMenu"); if (m) m.hidden = true; bz.detail = null;
+    if (v === "track") bzGo("#m/suivi"); else if (v === "aide") bzGo("#m/legal/aide");
+    else { bz.tab = v === "stores" ? "stores" : "products"; bz.showAll = false; bz.f.cat = ""; bzGo("#m"); bzRender(); window.scrollTo(0, 0); }
+  }
+  else if (act === "sell") { event.preventDefault(); closeMarketplacePublic(); }
   else if (act === "store") { bz.detail = null; bzGo("#m/boutique/" + encodeURIComponent(v)); }
   else if (act === "contact") bzContact(v, el.dataset.p || "");
   else if (act === "send-review") bzSendReview(el);
@@ -6674,7 +6754,9 @@ function initBuyerApp() {
   const search = document.getElementById("bzSearch");
   if (search) search.addEventListener("input", bzOnSearch);
   const seller = document.getElementById("bzSellerLink");
-  if (seller) seller.addEventListener("click", event => { event.preventDefault(); closeMarketplacePublic(); });
+  if (seller) seller.addEventListener("click", event => { event.preventDefault(); const m = document.getElementById("bzMenu"); if (m) m.hidden = true; closeMarketplacePublic(); });
+  const bmenu = document.getElementById("bzMenu");
+  if (bmenu) bmenu.addEventListener("click", e => { if (e.target === bmenu) bmenu.hidden = true; });
   window.addEventListener("hashchange", () => {
     if (bzRoute().name !== "off" && !bz.loaded && !bz.loading) bzLoadCatalog(); else bzRender();
   });
@@ -6931,7 +7013,7 @@ function bzLegalView(slug) {
 
 function bzFooterHTML() {
   const link = (slug, label) => `<a href="#m/legal/${slug}" data-bz="legal" data-v="${slug}">${label}</a>`;
-  return `<footer class="bz-footer">${link("confidentialite", "Confidentialité")} · ${link("conditions", "Conditions")} · ${link("retours", "Retours")} · ${link("aide", "Aide")}</footer>`;
+  return `<footer class="bz-footer">${link("confidentialite", "Confidentialité")} · ${link("conditions", "Conditions")} · ${link("retours", "Retours")} · ${link("aide", "Aide")}<br><a href="#" data-bz="sell" class="bz-sell">Vendre sur VENDORA</a></footer>`;
 }
 
 /* -------- Accueil : acheter ou vendre -------- */
