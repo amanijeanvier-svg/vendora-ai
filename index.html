@@ -856,12 +856,12 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
             <label for="authName">Nom complet</label>
             <input id="authName" type="text" autocomplete="name" maxlength="80" placeholder="Ex. Awa Traoré">
           </div>
-          <div class="form-group">
+          <div class="form-group" id="authEmailGroup">
             <label for="authEmail">Adresse e-mail</label>
             <input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="vous@exemple.com">
           </div>
-          <div class="form-group">
-            <label for="authPassword">Mot de passe</label>
+          <div class="form-group" id="authPwGroup">
+            <label for="authPassword" id="authPwLabel">Mot de passe</label>
             <div class="auth-pw">
               <input id="authPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
               <button type="button" class="auth-eye" id="authEye" onclick="togglePassword()">Afficher</button>
@@ -870,6 +870,9 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
           </div>
           <button type="submit" class="btn btn-primary auth-submit" id="authSubmit">Se connecter</button>
         </form>
+
+        <button type="button" class="auth-link" id="authForgot" onclick="authSwitch('forgot')">Mot de passe oublié ?</button>
+        <button type="button" class="auth-link" id="authBack" onclick="authSwitch('login')" hidden>Retour à la connexion</button>
 
         <button type="button" class="auth-link" id="authResend" onclick="resendConfirmation()" hidden>Renvoyer l'e-mail de confirmation</button>
       </div>
@@ -4122,6 +4125,9 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ol3ajRXNYO-Pfl60cGNVew_VrRfpdTw
 
 /* Erreur éventuelle renvoyée dans l'URL par un lien de confirmation expiré
    (lue avant la création du client, qui nettoie l'URL). */
+/* Arrivée par le lien « mot de passe oublié » : lu avant que Supabase efface l'adresse. */
+let passwordRecovery = new URLSearchParams(String(location.hash || "").replace(/^#/, "")).get("type") === "recovery";
+
 const AUTH_URL_ERROR = (function () {
   try {
     const params = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
@@ -4129,8 +4135,8 @@ const AUTH_URL_ERROR = (function () {
     const err = params.get("error");
     if (!code && !err) return "";
     return code === "otp_expired"
-      ? "Ce lien de confirmation a expiré. Saisissez votre e-mail puis demandez un nouvel envoi."
-      : "Le lien de confirmation est invalide. Saisissez votre e-mail puis demandez un nouvel envoi.";
+      ? "Ce lien a expiré ou a déjà été utilisé. Demandez un nouvel e-mail (« Mot de passe oublié ? » ou renvoi de la confirmation)."
+      : "Ce lien est invalide. Demandez un nouvel e-mail.";
   } catch (error) {
     return "";
   }
@@ -4263,25 +4269,75 @@ function showAuthForm() {
   if (content) content.hidden = false;
 }
 
-function authSwitch(mode, keepAlert) {
-  authMode = mode === "signup" ? "signup" : "login";
-  const signup = authMode === "signup";
+const AUTH_VIEWS = {
+  login:   { title: "Bon retour", sub: "Connectez-vous pour accéder à votre espace vendeur.", button: "Se connecter", busy: "Connexion…" },
+  signup:  { title: "Créer votre espace vendeur", sub: "Inscrivez-vous gratuitement pour gérer vos produits, commandes et clients.", button: "Créer mon compte", busy: "Création du compte…" },
+  forgot:  { title: "Mot de passe oublié", sub: "Saisissez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.", button: "Recevoir le lien", busy: "Envoi…" },
+  newpass: { title: "Nouveau mot de passe", sub: "Choisissez votre nouveau mot de passe.", button: "Enregistrer", busy: "Enregistrement…" }
+};
 
+function authSwitch(mode, keepAlert) {
+  authMode = AUTH_VIEWS[mode] ? mode : "login";
+  const view = AUTH_VIEWS[authMode];
+  const signup = authMode === "signup";
+  const forgot = authMode === "forgot";
+  const newpass = authMode === "newpass";
+
+  document.querySelector(".auth-tabs").hidden = forgot || newpass;
+  document.querySelector(".auth-tabs").style.display = forgot || newpass ? "none" : "";
   document.getElementById("tabLogin").classList.toggle("active", !signup);
   document.getElementById("tabSignup").classList.toggle("active", signup);
-  document.getElementById("authTitle").textContent = signup ? "Créer votre espace vendeur" : "Bon retour";
-  document.getElementById("authSubtitle").textContent = signup
-    ? "Inscrivez-vous gratuitement pour gérer vos produits, commandes et clients."
-    : "Connectez-vous pour accéder à votre espace vendeur.";
+  document.getElementById("authTitle").textContent = view.title;
+  document.getElementById("authSubtitle").textContent = view.sub;
   document.getElementById("authNameGroup").hidden = !signup;
-  document.getElementById("authPwHint").hidden = !signup;
-  document.getElementById("authSubmit").textContent = signup ? "Créer mon compte" : "Se connecter";
-  document.getElementById("authPassword").autocomplete = signup ? "new-password" : "current-password";
-  document.getElementById("authPassword").placeholder = signup ? "Mot de passe (8 car. min.)" : "Votre mot de passe";
+  document.getElementById("authEmailGroup").hidden = newpass;
+  document.getElementById("authPwGroup").hidden = forgot;
+  document.getElementById("authPwLabel").textContent = newpass ? "Nouveau mot de passe" : "Mot de passe";
+  document.getElementById("authPwHint").hidden = !(signup || newpass);
+  document.getElementById("authForgot").hidden = authMode !== "login";
+  document.getElementById("authBack").hidden = !forgot;
+  document.getElementById("authSubmit").textContent = view.button;
+  document.getElementById("authPassword").autocomplete = signup || newpass ? "new-password" : "current-password";
+  document.getElementById("authPassword").placeholder = signup || newpass ? "Mot de passe (8 car. min.)" : "Votre mot de passe";
 
   if (!keepAlert) {
     showAuthAlert("");
     document.getElementById("authResend").hidden = true;
+  }
+}
+
+/* Demande du lien, puis enregistrement du nouveau mot de passe (Supabase Auth). */
+async function submitPassword() {
+  const email = document.getElementById("authEmail").value.trim().toLowerCase();
+  const password = document.getElementById("authPassword").value;
+  const mode = authMode;
+  if (mode === "forgot" && !isValidEmail(email)) { showAuthAlert("Saisissez une adresse e-mail valide.", "error"); return; }
+  if (mode === "newpass" && password.length < 8) { showAuthAlert("Le mot de passe doit contenir au moins 8 caractères.", "error"); return; }
+
+  showAuthAlert("");
+  setAuthBusy(true);
+  try {
+    if (mode === "forgot") {
+      const redirect = redirectUrlForEmails();
+      const { error } = await sb.auth.resetPasswordForEmail(email, redirect ? { redirectTo: redirect } : undefined);
+      if (error) throw error;
+      showAuthAlert("Si un compte existe avec cette adresse, un e-mail vient d'être envoyé. Regardez aussi les indésirables.", "success");
+    } else {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw error;
+      document.getElementById("authPassword").value = "";
+      passwordRecovery = false;
+      const { data: result } = await sb.auth.getSession();
+      authSwitch("login");
+      showToast("Mot de passe modifié.");
+      if (result && result.session) applySession(result.session);
+    }
+  } catch (error) {
+    console.error("Mot de passe :", error);
+    const code = String((error && error.code) || "").toLowerCase();
+    showAuthAlert(code === "same_password" ? "Choisissez un mot de passe différent de l'ancien." : authErrorMessage(error), "error");
+  } finally {
+    setAuthBusy(false);
   }
 }
 
@@ -4298,9 +4354,7 @@ function setAuthBusy(busy) {
   const button = document.getElementById("authSubmit");
   if (!button) return;
   button.disabled = busy;
-  button.textContent = busy
-    ? (authMode === "signup" ? "Création du compte…" : "Connexion…")
-    : (authMode === "signup" ? "Créer mon compte" : "Se connecter");
+  button.textContent = busy ? AUTH_VIEWS[authMode].busy : AUTH_VIEWS[authMode].button;
 }
 
 function isValidEmail(value) {
@@ -4328,6 +4382,8 @@ async function submitAuth(event) {
     showAuthAlert("Le service d'authentification n'a pas pu se charger. Vérifiez votre connexion Internet puis actualisez la page.", "error");
     return;
   }
+
+  if (authMode === "forgot" || authMode === "newpass") { await submitPassword(); return; }
 
   const name = document.getElementById("authName").value.trim();
   const email = document.getElementById("authEmail").value.trim().toLowerCase();
@@ -4528,6 +4584,13 @@ function applySession(session) {
     handleSignedOut();
     return;
   }
+  if (passwordRecovery) {
+    /* On reste sur l'écran de connexion tant que le nouveau mot de passe n'est pas choisi. */
+    showAuthForm();
+    entryShowSell();
+    if (authMode !== "newpass") authSwitch("newpass");
+    return;
+  }
   if (currentUser && currentUser.id === user.id) {
     currentUser = user;
     updateAccountUI();
@@ -4579,6 +4642,7 @@ async function initAuth() {
   /* Pas d'appel Supabase asynchrone directement dans le callback : on diffère. */
   sb.auth.onAuthStateChange((event, session) => {
     setTimeout(() => {
+      if (event === "PASSWORD_RECOVERY") passwordRecovery = true;
       if (event === "SIGNED_OUT") {
         handleSignedOut();
       } else if (session && session.user) {
@@ -6032,6 +6096,17 @@ async function bzLoadCatalog() {
       bz.gradeById = {}; bz.grades.forEach(g => { bz.gradeById[g.store_id] = g; });
     } catch (error) { /* grades facultatifs */ }
 
+    /* Abonnés BUSINESS actifs (même sans aucune vente) : badge et priorité d'affichage. */
+    bz.biz = {};
+    try {
+      const r = await sb.rpc("get_business_stores");
+      if (!r.error) (r.data || []).forEach(x => {
+        bz.biz[x.store_id] = Math.random();
+        bz.gradeById = bz.gradeById || {};
+        bz.gradeById[x.store_id] = Object.assign({ store_id: x.store_id }, bz.gradeById[x.store_id], { is_business: true });
+      });
+    } catch (error) { /* sans cette fonction, l'affichage reste normal */ }
+
     bz.loaded = true;
   } catch (error) {
     console.error("Catalogue indisponible :", error);
@@ -6041,6 +6116,9 @@ async function bzLoadCatalog() {
     bzRender();
   }
 }
+
+function bzIsBiz(storeId) { return !!(bz.biz && bz.biz[storeId] !== undefined); }
+function bzBoost(p) { return bzIsBiz(p.storeId) && bzStock(p) > 0 ? 1 : 0; }
 
 function bzFilteredProducts(storeId) {
   const f = bz.f;
@@ -6069,7 +6147,8 @@ function bzFilteredProducts(storeId) {
   else if (f.sort === "price_desc") list.sort((a, b) => b.price - a.price);
   else if (f.sort === "rated") { const R = pid => (bz.ratings && bz.ratings[pid]) || { average: 0, count: 0 }; list.sort((a, b) => Number(R(b.id).average) - Number(R(a.id).average) || Number(R(b.id).count) - Number(R(a.id).count) || b.createdAt - a.createdAt); }
   else if (f.sort === "popular") list.sort((a, b) => (bz.popular[b.id] || 0) - (bz.popular[a.id] || 0) || b.createdAt - a.createdAt);
-  else list.sort((a, b) => b.createdAt - a.createdAt);
+  /* Affichage par défaut : parmi les produits correspondants, BUSINESS d'abord (sauf rupture de stock). */
+  else list.sort((a, b) => bzBoost(b) - bzBoost(a) || b.createdAt - a.createdAt);
   return list;
 }
 
@@ -6273,6 +6352,7 @@ function bzMarketHome() {
     <section class="bz-sec"><div class="bz-sec-head"><h2>Catégories</h2></div>
       <div class="bz-catrail"><button type="button" class="bz-cat" data-bz="all"><i>🛒</i><span>Tout voir</span></button>
       ${catList.map(c => `<button type="button" class="bz-cat" data-bz="cat" data-v="${escapeHTML(c)}"><i>${bzCatIcon(c)}</i><span>${escapeHTML(c)}</span></button>`).join("")}</div></section>
+    ${bzRail("✔ Sélection Business", inStock.filter(p => bzIsBiz(p.storeId)).sort((a, b) => bz.biz[a.storeId] - bz.biz[b.storeId] || b.createdAt - a.createdAt).slice(0, 12), "")}
     ${bzRail("🆕 Nouveautés", news, "sort:new")}
     ${bzRail("🔥 Les plus populaires", pop, "sort:popular")}
     ${bzRail("⭐ Bien notés", rated, "sort:rated")}
@@ -6287,7 +6367,7 @@ function bzHomeView() {
       <button type="button" class="active" data-bz="tab" data-v="products">Produits</button>
       <button type="button" data-bz="tab" data-v="stores">Boutiques (${Object.keys(bz.stores).length})</button></div>${bzMarketHome()}`;
   const list = bzFilteredProducts(null);
-  const stores = Object.values(bz.stores).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  const stores = Object.values(bz.stores).sort((a, b) => bzIsBiz(b.id) - bzIsBiz(a.id) || a.name.localeCompare(b.name, "fr"));
   return `
     <div class="bz-tabs">
       <button type="button" class="${bz.tab === "products" ? "active" : ""}" data-bz="tab" data-v="products">Produits</button>
@@ -6299,8 +6379,13 @@ function bzHomeView() {
     ` : `
       <button type="button" class="bz-back" data-bz="market">‹ Accueil du marché</button>
       ${bzFiltersHTML(null)}
+      ${bzBizNote()}
       ${list.length ? `<div class="bz-grid">${list.map(bzProductCard).join("")}</div>` : `<p class="bz-empty">${bz.products.length ? "Aucun produit ne correspond à votre recherche." : "Aucun produit n'est disponible pour le moment."}</p>`}
     `}`;
+}
+
+function bzBizNote() {
+  return bz.f.sort === "new" && Object.keys(bz.biz || {}).length ? '<p class="bz-meta">Les vendeurs Business sont affichés en premier.</p>' : "";
 }
 
 function bzStoreCard(s) {

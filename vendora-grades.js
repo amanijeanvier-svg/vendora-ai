@@ -20,7 +20,7 @@
   }
   function topHTML(list, onlyBiz) {
     const rows = (list || []).filter(x => !onlyBiz || x.is_business).slice(0, 10);
-    return '<section class="vg-top"><h2>🏆 Meilleurs vendeurs</h2><p class="vg-note">Classés selon leur grade et leur fiabilité, calculés sur des ventes réelles livrées et payées. Le badge BUSINESS n\'achète jamais une meilleure place.</p>' +
+    return '<section class="vg-top"><h2>🏆 Meilleurs vendeurs</h2><p class="vg-note">Classés selon leur grade et leur fiabilité, calculés sur des ventes réelles livrées et payées. Ce classement ne tient pas compte de l\'abonnement.</p>' +
       '<label class="bz-check"><input type="checkbox" data-bz-input="bizOnly"' + (onlyBiz ? " checked" : "") + '> Vendeurs BUSINESS uniquement</label>' +
       (rows.length ? rows.map((x, i) => '<button type="button" class="vg-row" data-bz="store" data-v="' + esc(x.slug) + '"><span class="vg-rank">' + (i + 1) + '</span><span><strong>' + esc(x.name) + "</strong>" + meta(x) +
         '</span><span class="vg-score">' + esc(x.grade) + "</span></button>").join("") : '<p class="bz-empty">Aucun vendeur à afficher pour le moment.</p>') + "</section>";

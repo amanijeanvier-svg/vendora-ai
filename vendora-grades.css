@@ -1,6 +1,6 @@
 /* VENDORA AI — grades vendeur et badge BUSINESS */
 .vg-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 8px;border-radius:999px;background:#efeefb;color:#4a3fd1;font-size:11px;font-weight:800;white-space:nowrap}
-.vg-biz{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#fff6dc;color:#8a5a00;border:1px solid #f0d58a;font-size:11px;font-weight:800;white-space:nowrap}
+.vg-biz{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#1d6ff2;color:#fff;border:1px solid #1d6ff2;font-size:11px;font-weight:800;white-space:nowrap}
 .vg-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .vg-top{background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:12px}
 .vg-top h2{margin:0 0 4px;font-size:15px}
