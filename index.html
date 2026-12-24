@@ -557,6 +557,16 @@ body.auth-locked .auth-screen{display:flex}
 .order-pay{margin-top:6px;font-size:12px}
 .order-card-actions{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 14px}
 .order-card-actions .btn{padding:10px 12px;font-size:12px}
+.order-pick{display:flex;align-items:center;gap:10px;min-height:44px}
+.order-pick input{width:22px;height:22px;flex:none;accent-color:var(--primary)}
+.order-card.picked{border:2px solid var(--primary)}
+.bulk-all{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;font-weight:700}
+.bulk-all input{width:22px;height:22px;accent-color:var(--primary)}
+.bulk-bar{position:sticky;bottom:8px;z-index:24;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:2px solid var(--primary);border-radius:14px;background:var(--surface,#fff);box-shadow:var(--shadow)}
+.bulk-bar[hidden]{display:none}
+.bulk-bar b{width:100%;font-size:13px}
+.bulk-bar .btn{flex:1 1 130px;min-height:44px}
+@media(max-width:900px){.bulk-bar{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 .crm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13px}
 .crm-row:last-child{border-bottom:0}
 .crm-actions{display:flex;gap:6px}
@@ -1203,6 +1213,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
           <div class="panel-head"><h2>Commandes (marketplace et saisies)</h2><span class="muted" id="cloudOrdersCount"></span></div>
           <div class="chips" id="cloudOrderChips"></div>
           <div id="cloudOrdersList"></div>
+          <div class="bulk-bar" id="cloudBulkBar" hidden></div>
         </div>
 
         <div class="panel-head"><h2>Commandes manuelles (sur cet appareil)</h2></div>
@@ -5342,8 +5353,8 @@ function onNotifClick(event) {
 function orderCardActions(order) {
   const b = (act, label, cls) => `<button type="button" class="btn ${cls || "btn-light"} btn-small" data-act="${act}" data-id="${escapeHTML(order.id)}">${label}</button>`;
   switch (order.status) {
-    case "pending": return b("st-confirmed", "✓ Confirmer", "btn-primary") + b("st-on_hold", "Mettre en attente") + b("st-rejected", "Refuser", "btn-danger");
-    case "on_hold": return b("st-confirmed", "✓ Confirmer", "btn-primary") + b("st-rejected", "Refuser", "btn-danger");
+    case "pending": return b("quick", "⏩ Confirmer et préparer", "btn-primary") + b("st-confirmed", "✓ Confirmer", "btn-light") + b("st-on_hold", "Mettre en attente") + b("st-rejected", "Refuser", "btn-danger");
+    case "on_hold": return b("quick", "⏩ Confirmer et préparer", "btn-primary") + b("st-confirmed", "✓ Confirmer", "btn-light") + b("st-rejected", "Refuser", "btn-danger");
     case "confirmed": return b("st-preparing", "Passer en préparation", "btn-primary") + b("st-cancelled", "Annuler", "btn-danger");
     case "preparing": return b("st-shipping", "Passer en livraison", "btn-primary") + b("st-cancelled", "Annuler", "btn-danger");
     case "shipping": return b("st-delivered", "Confirmer la livraison", "btn-primary") + b("st-cancelled", "Annuler", "btn-danger");
@@ -5352,31 +5363,153 @@ function orderCardActions(order) {
   }
 }
 
+/* Filtres simplifiés : les statuts enregistrés ne changent pas, on les regroupe à l'affichage. */
+const ORDER_GROUPS = [
+  ["all", "Toutes", null],
+  ["todo", "À traiter", ["pending", "on_hold"]],
+  ["prep", "À préparer", ["confirmed", "preparing"]],
+  ["ship", "En livraison", ["shipping"]],
+  ["done", "Livrées", ["delivered", "completed"]],
+  ["closed", "Annulées / refusées", ["cancelled", "rejected"]]
+];
+let cloudPicked = new Set();
+
+function inOrderGroup(order, key) {
+  const group = ORDER_GROUPS.find(g => g[0] === key);
+  return !group || !group[2] || group[2].includes(order.status);
+}
+
+/* Étapes à enchaîner pour une action groupée. Jamais « livrée » : elle se confirme une par une. */
+function bulkSteps(order, action) {
+  if (action === "confirm") return ["pending", "on_hold"].includes(order.status) ? ["confirmed"] : null;
+  if (action === "prepare") {
+    if (["pending", "on_hold"].includes(order.status)) return ["confirmed", "preparing"];
+    return order.status === "confirmed" ? ["preparing"] : null;
+  }
+  if (action === "carrier") return ["confirmed", "preparing", "shipping"].includes(order.status) ? [] : null;
+  return null;
+}
+
+function pickedOrders() {
+  return cloudOrders.filter(o => cloudPicked.has(o.id) && inOrderGroup(o, cloudOrderFilter));
+}
+
+function renderBulkBar() {
+  const bar = document.getElementById("cloudBulkBar");
+  if (!bar) return;
+  const picked = pickedOrders();
+  bar.hidden = !picked.length;
+  if (!picked.length) return;
+  const button = (action, label) => {
+    const n = picked.filter(o => bulkSteps(o, action)).length;
+    return `<button type="button" class="btn btn-primary" data-act="bulk" data-id="${action}" ${n && !cloudActionBusy ? "" : "disabled"}>${label} (${n})</button>`;
+  };
+  bar.innerHTML = `<b>${picked.length} commande(s) sélectionnée(s)</b>` + button("confirm", "✓ Confirmer") + button("prepare", "📦 Préparer") +
+    button("carrier", "🚚 Affecter un livreur") + '<button type="button" class="btn btn-light" data-act="pickclear">Tout désélectionner</button>';
+}
+
+async function runOrderSteps(targets, work) {
+  if (cloudActionBusy) return;
+  cloudActionBusy = true;
+  renderBulkBar();
+  let ok = 0;
+  const failed = [];
+  try {
+    for (const order of targets) {
+      try { await work(order); ok += 1; cloudPicked.delete(order.id); }
+      catch (error) { console.error(error); failed.push(order.order_number + " : " + cloudErrorMessage(error)); }
+    }
+    await cloudLoadOrders();
+    await cloudLoadCrm();
+    await cloudRefreshProducts();
+  } catch (error) {
+    console.error(error);
+    failed.push("Actualisation : " + cloudErrorMessage(error));
+  } finally {
+    cloudActionBusy = false;
+    renderCloudSections();
+  }
+  if (failed.length) alert(ok + " commande(s) mise(s) à jour.\n" + failed.length + " échec(s) :\n" + failed.join("\n"));
+  else showToast(ok + " commande(s) mise(s) à jour.");
+}
+
+async function advanceOrder(order, steps) {
+  for (const status of steps) {
+    const { error } = await sb.rpc("set_order_status", { p_order_id: order.id, p_new_status: status, p_note: null });
+    if (error) throw error;
+  }
+}
+
+async function bulkAction(action) {
+  const picked = pickedOrders();
+  const targets = picked.filter(o => bulkSteps(o, action));
+  if (!targets.length || cloudActionBusy) return;
+  const skipped = picked.length - targets.length;
+  const note = skipped ? "\n" + skipped + " commande(s) non compatible(s) resteront inchangées." : "";
+  if (action === "carrier") {
+    const name = (prompt("Livreur pour " + targets.length + " commande(s) : écrivez « Yango » ou le nom de votre livreur." + note) || "").trim();
+    if (!name) return;
+    await runOrderSteps(targets, async o => {
+      const { error } = await sb.rpc("update_order_delivery", {
+        p_order_id: o.id, p_mode: name.toLowerCase() === "yango" ? "Yango" : (o.delivery_mode && o.delivery_mode !== "Yango" ? o.delivery_mode : "Coursier"), p_carrier: name,
+        p_tracking: o.tracking_number || null, p_eta: o.estimated_delivery || null
+      });
+      if (error) throw error;
+    });
+    return;
+  }
+  if (!confirm((action === "confirm" ? "Confirmer " : "Préparer ") + targets.length + " commande(s) ?" + note)) return;
+  await runOrderSteps(targets, o => advanceOrder(o, bulkSteps(o, action)));
+}
+
+/* Texte à coller dans Yango ou à envoyer au livreur : seulement ce qu'il faut pour livrer. */
+function deliveryText(o) {
+  const paid = cloudPayments.filter(p => p.order_id === o.id && p.status === "paid").reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const due = o.payment_status === "paid" ? 0 : Math.max(Number(o.total_amount || 0) - (o.payment_status === "deposit_paid" ? paid : 0), 0);
+  return [
+    "Commande " + (o.order_number || ""),
+    "Client : " + (o.customer_name || ""),
+    "Téléphone : " + (o.customer_phone || ""),
+    "Adresse : " + [o.customer_city, o.delivery_address].filter(Boolean).join(", "),
+    o.buyer_note ? "Note : " + o.buyer_note : "",
+    due ? "À encaisser : " + money(due) : "Déjà payé : rien à encaisser"
+  ].filter(Boolean).join("\n");
+}
+
+async function copyForDelivery(order) {
+  const text = deliveryText(order);
+  try { await navigator.clipboard.writeText(text); showToast("Informations copiées. Collez-les dans Yango ou WhatsApp."); }
+  catch (error) { prompt("Copiez ces informations :", text); }
+}
+
 function renderCloudOrders() {
   const chips = document.getElementById("cloudOrderChips");
   const list = document.getElementById("cloudOrdersList");
   if (!chips || !list) return;
 
-  const counts = {};
-  cloudOrders.forEach(o => { counts[o.status] = (counts[o.status] || 0) + 1; });
-  const filters = [["all", "Toutes", cloudOrders.length]].concat(Object.keys(CLOUD_ORDER_STATUS).map(k => [k, CLOUD_ORDER_STATUS[k], counts[k] || 0]));
-  chips.innerHTML = filters.map(f => `<button type="button" class="chip ${cloudOrderFilter === f[0] ? "active" : ""}" data-act="ofilter" data-id="${f[0]}">${escapeHTML(f[1])} <b>${f[2]}</b></button>`).join("");
+  chips.innerHTML = ORDER_GROUPS.map(g => `<button type="button" class="chip ${cloudOrderFilter === g[0] ? "active" : ""}" data-act="ofilter" data-id="${g[0]}">${escapeHTML(g[1])} <b>${cloudOrders.filter(o => inOrderGroup(o, g[0])).length}</b></button>`).join("");
 
   setText("cloudOrdersCount", cloudReady ? cloudOrders.length + " commande(s)" : "");
-  const shown = cloudOrders.filter(o => cloudOrderFilter === "all" || o.status === cloudOrderFilter);
+  const shown = cloudOrders.filter(o => inOrderGroup(o, cloudOrderFilter));
+  cloudPicked = new Set(shown.filter(o => cloudPicked.has(o.id)).map(o => o.id));
+  renderBulkBar();
+  const selectable = shown.filter(o => ["confirm", "prepare", "carrier"].some(a => bulkSteps(o, a)));
   if (!shown.length) {
     list.innerHTML = `<p class="empty-state"><strong>${cloudReady ? "Aucune commande ici" : "Connexion en cours…"}</strong><p>Les commandes passées par vos acheteurs apparaîtront ici automatiquement.</p></p>`;
     return;
   }
 
-  list.innerHTML = shown.map(o => {
+  const allPicked = selectable.length && selectable.every(o => cloudPicked.has(o.id));
+  const selectAll = selectable.length ? `<label class="bulk-all"><input type="checkbox" data-act="pickall" ${allPicked ? "checked" : ""}> Tout sélectionner (${selectable.length})</label>` : "";
+
+  list.innerHTML = selectAll + shown.map(o => {
     const items = o.items.map(i => `<li>${escapeHTML(i.product_name)}${i.variant_label ? " · " + escapeHTML(i.variant_label) : ""} × ${Number(i.quantity)} <span>${money(Number(i.unit_price) * Number(i.quantity))}</span></li>`).join("");
     const phone = String(o.customer_phone || "");
     const delivery = [o.delivery_mode, o.carrier_name, o.tracking_number ? "Suivi " + o.tracking_number : "", o.estimated_delivery ? "Prévue le " + o.estimated_delivery : ""].filter(Boolean).map(escapeHTML).join(" · ");
     return `
-    <article class="order-card">
+    <article class="order-card ${cloudPicked.has(o.id) ? "picked" : ""}">
       <div class="order-card-head">
-        <div><strong>${escapeHTML(o.order_number || "")}</strong><small>${escapeHTML(shortDate(o.created_at))}${o.source === "manual" ? " · Saisie vendeur" : ""}</small></div>
+        <label class="order-pick">${selectable.includes(o) ? `<input type="checkbox" data-act="pick" data-id="${escapeHTML(o.id)}" ${cloudPicked.has(o.id) ? "checked" : ""}>` : ""}<span><strong>${escapeHTML(o.order_number || "")}</strong><small>${escapeHTML(shortDate(o.created_at))}${o.source === "manual" ? " · Saisie vendeur" : ""}</small></span></label>
         <span class="status-pill" style="background:${CLOUD_STATUS_COLOR[o.status] || "#888"}1a;color:${CLOUD_STATUS_COLOR[o.status] || "#888"}">${escapeHTML(CLOUD_ORDER_STATUS[o.status] || o.status)}</span>
       </div>
       <div class="order-card-body">
@@ -5394,6 +5527,7 @@ function renderCloudOrders() {
       <div class="order-card-actions">
         ${orderCardActions(o)}
         ${["rejected", "cancelled", "completed"].includes(o.status) ? "" : `<button type="button" class="btn btn-outline btn-small" data-act="delivery" data-id="${escapeHTML(o.id)}">🚚 Livraison</button>`}
+        ${["confirmed", "preparing", "shipping"].includes(o.status) ? `<button type="button" class="btn btn-outline btn-small" data-act="copy" data-id="${escapeHTML(o.id)}">📋 Copier pour le livreur</button>` : ""}
         <button type="button" class="btn btn-outline btn-small" data-act="payment" data-id="${escapeHTML(o.id)}">💳 Paiement</button>
         ${phone ? `<button type="button" class="btn btn-outline btn-small" data-act="wa" data-id="${escapeHTML(o.id)}">💬 Contacter</button>` : ""}
       </div>
@@ -5471,7 +5605,7 @@ function openActionModal(title, bodyHTML, onSubmit) {
 }
 
 function openDeliveryModal(order) {
-  const modes = ["Livraison par la boutique", "Coursier", "Transporteur", "Retrait en boutique"];
+  const modes = ["Livraison par la boutique", "Yango", "Coursier", "Transporteur", "Retrait en boutique"];
   openActionModal("Livraison · " + order.order_number, `
     <div class="form-group"><label>Mode de livraison</label>
       <select id="dlMode">${modes.map(m => `<option ${order.delivery_mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
@@ -5522,11 +5656,21 @@ function onCloudOrdersClick(event) {
   if (!el) return;
   const act = el.dataset.act;
   const id = el.dataset.id;
-  if (act === "ofilter") { cloudOrderFilter = id; renderCloudOrders(); return; }
+  if (act === "ofilter") { cloudOrderFilter = id; cloudPicked.clear(); renderCloudOrders(); return; }
+  if (act === "pick") { if (el.checked) cloudPicked.add(id); else cloudPicked.delete(id); renderCloudOrders(); return; }
+  if (act === "pickall") {
+    cloudOrders.filter(o => inOrderGroup(o, cloudOrderFilter) && ["confirm", "prepare", "carrier"].some(a => bulkSteps(o, a)))
+      .forEach(o => { if (el.checked) cloudPicked.add(o.id); else cloudPicked.delete(o.id); });
+    renderCloudOrders(); return;
+  }
+  if (act === "pickclear") { cloudPicked.clear(); renderCloudOrders(); return; }
+  if (act === "bulk") { bulkAction(id); return; }
   const order = findCloudOrder(id);
   if (!order) return;
-  if (act.indexOf("st-") === 0) cloudSetStatus(id, act.slice(3));
+  if (act === "quick") runOrderSteps([order], o => advanceOrder(o, bulkSteps(o, "prepare") || []));
+  else if (act.indexOf("st-") === 0) cloudSetStatus(id, act.slice(3));
   else if (act === "delivery") openDeliveryModal(order);
+  else if (act === "copy") copyForDelivery(order);
   else if (act === "payment") openPaymentModal(order);
   else if (act === "wa") {
     openWhatsApp(order.customer_phone, "Bonjour " + (order.customer_name || "") + ", ici " + (data.store.name || "la boutique") + " au sujet de votre commande " + order.order_number + ".");
@@ -5680,7 +5824,11 @@ function onUrgentClick(event) {
   const el = event.target.closest('[data-act="urgent"]');
   if (!el) return;
   const filter = el.dataset.filter || "";
-  if (filter.indexOf("ofilter:") === 0) cloudOrderFilter = filter.slice(8);
+  if (filter.indexOf("ofilter:") === 0) {
+    const wanted = filter.slice(8);
+    const group = ORDER_GROUPS.find(g => g[2] && g[2].includes(wanted));
+    cloudOrderFilter = group ? group[0] : "all";
+  }
   navigate(el.dataset.page);
 }
 
