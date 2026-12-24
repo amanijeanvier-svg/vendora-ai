@@ -38,7 +38,27 @@
       ]);
       if (subR.error) throw subR.error;
       render(nodes, store, subR.data || {}, plansR.data || [], infoR.data || {}, (linksR.error || !Array.isArray(linksR.data)) ? null : linksR.data);
+      await warnExpiry(nodes, store, subR.data || {});
     } catch (e) { nodes.panel.replaceChildren(el("h2", null, "Mon abonnement"), el("p", "helper-text", "Information momentanément indisponible. L'abonnement sera disponible après l'installation de la mise à jour.")); nodes.banner.style.display = "none"; }
+  }
+
+  /* Prévient le vendeur avant et après la fin : ses produits sont masqués 7 jours après l'échéance. */
+  async function warnExpiry(nodes, store, sub) {
+    if (!sub.enforce_limits) return;
+    let listed = true;
+    try { const r = await st.client.rpc("store_is_listed", { p_store: store.id }); if (r.error) return; listed = r.data !== false; } catch (e) { return; }
+    const ok = sub.status === "trialing" || sub.status === "active";
+    let text = "";
+    if (!listed) text = "⚠️ Vos produits sont masqués aux acheteurs. Rien n'est supprimé : ils réapparaissent dès que votre formule est activée.";
+    else if (sub.has_subscription && !ok) {
+      const limit = new Date(new Date(sub.ends_at).getTime() + 7 * 864e5);
+      text = "⚠️ Renouvelez avant le " + fdate(limit) + " : après cette date, vos produits seront masqués aux acheteurs.";
+    } else if (ok && sub.days_left <= 7) text = "Pensez à renouveler. 7 jours après la fin, vos produits seront masqués aux acheteurs.";
+    if (!text) return;
+    const p = el("p", null, text); p.style.margin = "8px 0 0"; p.style.fontWeight = "600";
+    nodes.banner.style.display = "";
+    if (!listed) nodes.banner.style.borderLeft = "4px solid #c0392b";
+    nodes.banner.append(p);
   }
 
   function render(nodes, store, sub, plans, info, links) {
