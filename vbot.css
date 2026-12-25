@@ -1,0 +1,27 @@
+/* V-BOT NEON — styles isolés */
+.vbot-root{font-family:inherit;position:relative;z-index:9998}
+.vbot-dock{position:fixed;right:16px;bottom:18px;width:58px;height:58px;border:1px solid rgba(32,230,160,.65);border-radius:50%;background:#10131b;color:#20e6a0;box-shadow:0 0 0 5px rgba(32,230,160,.08),0 0 24px rgba(32,230,160,.35);cursor:pointer;z-index:9998;display:grid;place-items:center}
+.vbot-portal{position:absolute;inset:5px;border:2px solid #8b5cf6;border-radius:50%;opacity:.8;box-shadow:inset 0 0 12px rgba(139,92,246,.45)}
+.vbot-mini{font-weight:900;font-size:22px;text-shadow:0 0 10px #20e6a0}
+.vbot-dock:hover{transform:translateY(-3px)}
+.vbot-panel{position:fixed;right:16px;bottom:88px;width:min(330px,calc(100vw - 32px));background:#111923;color:#f4f7fa;border:1px solid rgba(32,230,160,.4);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden;z-index:9999}
+.vbot-panel[hidden]{display:none}
+.vbot-head{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;background:linear-gradient(100deg,#087f61,#31245d)}
+.vbot-close{border:0;background:transparent;color:white;font-size:25px;cursor:pointer}
+.vbot-avatar{height:112px;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(32,230,160,.16),transparent 65%)}
+.vbot-avatar svg{height:105px;width:105px;filter:drop-shadow(0 5px 12px rgba(32,230,160,.22));animation:vbot-float 3s ease-in-out infinite}
+.vbot-body{padding:0 16px 16px}
+.vbot-message{line-height:1.5;margin:0 0 14px;outline:none}
+.vbot-actions{display:flex;gap:8px;flex-wrap:wrap}
+.vbot-actions button{border-radius:12px;padding:10px 13px;font-weight:700;cursor:pointer}
+.vbot-primary{background:#20e6a0;color:#08251b;border:0}
+.vbot-secondary{background:transparent;color:#dce5ec;border:1px solid #526171}
+.vbot-panel[data-mood="worried"] .vbot-avatar svg{filter:drop-shadow(0 0 12px rgba(245,158,11,.3))}
+.vbot-panel[data-mood="annoyed"] .vbot-avatar svg{filter:drop-shadow(0 0 12px rgba(239,68,68,.28))}
+.vbot-panel[data-mood="proud"] .vbot-avatar svg{filter:drop-shadow(0 0 15px rgba(32,230,160,.55))}
+.vbot-highlight{position:relative!important;z-index:9997!important;outline:3px solid #20e6a0!important;outline-offset:4px!important;box-shadow:0 0 0 7px rgba(32,230,160,.18),0 0 24px rgba(32,230,160,.3)!important;border-radius:10px}
+.vbot-celebrate .vbot-dock{animation:vbot-pop .55s ease-in-out 3}
+@keyframes vbot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes vbot-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@media(max-width:520px){.vbot-dock{right:12px;bottom:12px;width:52px;height:52px}.vbot-panel{right:10px;bottom:74px;width:min(320px,calc(100vw - 20px))}}
+@media(prefers-reduced-motion:reduce){.vbot-avatar svg,.vbot-dock,.vbot-celebrate .vbot-dock{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

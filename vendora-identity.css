@@ -12,11 +12,11 @@ html[data-theme="dark"] body{font-family:system-ui,-apple-system,"Segoe UI",Robo
 html[data-theme="dark"] :is(h1,h2,h3,.page-title,.brand strong,.stat-card strong,.bz-price){font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:0}
 
 /* Bordures fines, arrondis réguliers, ni ombres ni dégradés. */
-html[data-theme="dark"] :is(.panel,.stat-card,.product-card,.bz-card,.auth-card,.bz-group,.alert-banner,.cloud-banner,#authScreen .choice,.quick-actions button){border-radius:8px;box-shadow:none;border:1px solid var(--border)}
+html[data-theme="dark"] :is(.panel,.stat-card,.product-card,.bz-card,.auth-card,.bz-group,.alert-banner,.cloud-banner,.auth-choice,.quick-actions button){border-radius:8px;box-shadow:none;border:1px solid var(--border)}
 html[data-theme="dark"] :is(.modal-box,.modal-content){border-radius:12px}
 html[data-theme="dark"] :is(.btn,.bz-btn,.bz-iconbtn,.bz-add,input,select,textarea,.search-input,.bz-tabs,.bz-tabs button){border-radius:8px}
 html[data-theme="dark"] :is(.btn,.bz-btn,.bz-add,.bz-card,.bz-card:hover){box-shadow:none;transform:none}
-html[data-theme="dark"] :is(.sidebar,.topbar,.panel,.stat-card,.product-card,.bz-card,.modal-box,.modal-content,.tabbar,#authScreen .choice,.auth-card,.quick-actions button,.btn-light,.btn-outline,.bz-top,.bz-head){background:var(--surface);box-shadow:none}
+html[data-theme="dark"] :is(.sidebar,.topbar,.panel,.stat-card,.product-card,.bz-card,.modal-box,.modal-content,.tabbar,.auth-card,.quick-actions button,.btn-light,.btn-outline,.bz-top,.bz-head){background:var(--surface);box-shadow:none}
 html[data-theme="dark"] .btn-light{border:1px solid var(--border);color:var(--text)}
 html[data-theme="dark"] :is(.btn-primary,.bz-btn.primary,.bz-add,.bz-chip.active){color:#08130e}
 html[data-theme="dark"] :is(.bz-hero,.store-banner,.marketplace-intro){background:#10533f;color:#fff;border-radius:8px}
@@ -43,5 +43,12 @@ html[data-theme="dark"] .stats-grid .stat-card:first-child strong{font-size:40px
 }
 html[data-theme="dark"] .bz-cat i{overflow:hidden}
 html[data-theme="dark"] .bz-cat i img.photo{width:100%;height:100%;object-fit:cover}
-html[data-theme="dark"] :is(#authScreen .choice,.auth-screen button,.auth-market,.bz-top,.bz-header,.bz-search,.bz-search input){background:var(--surface)}
+html[data-theme="dark"] :is(.auth-market,.bz-top,.bz-header,.bz-search,.bz-search input){background:var(--surface)}
 html[data-theme="dark"] :is(.logo,.brand-logo,.auth-logo,.bz-logo,.brand-mark){background:#10533f;box-shadow:none;color:#fff}
+
+/* Boutons principaux toujours lisibles. */
+html[data-theme="dark"] .bz-btn.primary,html[data-theme="dark"] .btn.btn-primary{background:var(--primary);border-color:var(--primary);color:#08130e}
+html[data-theme="dark"] .bz-plus{color:#08130e}
+
+/* Filtre choisi et variante choisie toujours lisibles. */
+html[data-theme="dark"] .bz-chip.active,html[data-theme="dark"] .bz-var.active{background:var(--primary);border-color:var(--primary);color:#08130e}

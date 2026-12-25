@@ -1,0 +1,16 @@
+/* Placement de V-BOT dans VENDORA : ne pas couvrir les boutons. L'apparence du robot (vbot.css) n'est pas modifiée. */
+.vbot-message{white-space:pre-line}
+.vbot-reading .vbot-message{max-height:36vh;overflow-y:auto}
+.vbot-reading .vbot-avatar{height:76px}
+.vbot-reading .vbot-avatar svg{height:70px;width:70px}
+.vbot-reading .vbot-body>.vbot-actions{display:none}
+.vbot-guiding .vbot-body>.vbot-actions:not(#vbot-guide-controls){display:none}
+.vbot-guiding .vbot-avatar{height:76px}
+.vbot-guiding .vbot-avatar svg{height:70px;width:70px}
+@media (max-width:900px){
+  body:not(.buyer-mode):not(.auth-locked) .vbot-dock{bottom:calc(84px + env(safe-area-inset-bottom));width:46px;height:46px}
+  body:not(.buyer-mode):not(.auth-locked) .vbot-panel{bottom:calc(138px + env(safe-area-inset-bottom));max-height:calc(100vh - 160px);overflow-y:auto}
+  body.buyer-mode .vbot-dock{bottom:78px;width:46px;height:46px}
+  body.buyer-mode .vbot-panel{bottom:132px;max-height:calc(100vh - 150px);overflow-y:auto}
+}
+/* La place du robot (hors des boutons) est calculée par vbot-perso.js. */

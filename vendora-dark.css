@@ -136,10 +136,14 @@ html[data-theme="dark"] .profile-mini:hover{background:#1b1f1d}
 html[data-theme="dark"] .card,
 html[data-theme="dark"] .panel,
 html[data-theme="dark"] .stat-card{border-color:#2c2c44}
-html[data-theme="dark"] .vg-chip{background:#191736}
-html[data-theme="dark"] .vg-biz{background:#1d6ff2;color:#fff}
+html[data-theme="dark"] .vg-l1,html[data-theme="dark"] .vg-l2{color:#aab3c2}
+html[data-theme="dark"] .vg-l3{color:#9dbdf5}
+html[data-theme="dark"] .vg-l4{color:#e2a869}
+html[data-theme="dark"] .vg-l5{color:#cfd8e6}
+html[data-theme="dark"] .vg-l6{color:#e8c25a}
+html[data-theme="dark"] .vg-biz{background:#24508f;border-color:#24508f;color:#fff}
 html[data-theme="dark"] .vg-top{background:#141715}
-html[data-theme="dark"] .vg-icon{background:#191736}
+html[data-theme="dark"] .vg-icon{background:transparent}
 html[data-theme="dark"] .vg-bar{background:#1b1934}
 html[data-theme="dark"] .vg-bar i{background:linear-gradient(90deg,#6c5ce7,#241e48)}
 html[data-theme="dark"] .sidebar{background:rgba(10,15,33,.96)}

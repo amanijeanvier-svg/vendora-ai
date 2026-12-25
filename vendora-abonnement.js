@@ -129,7 +129,7 @@
       msg.textContent = `1) Touchez « Payer avec Wave » et payez exactement ${fmt(r.amount_xof)}. Indiquez la référence ${r.reference} si Wave le permet. 2) Revenez ici et touchez « J'ai payé ».`;
       const a = el("a", "btn btn-primary", "Payer avec Wave"); a.href = r.payment_url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.textAlign = "center";
       const paid = el("button", "btn btn-primary", "J'ai payé"); paid.type = "button";
-      paid.addEventListener("click", async () => { if (st.busy) return; st.busy = true; paid.disabled = true; const { error } = await st.client.rpc("declare_link_paid", { p_id: r.id, p_note: null }); st.busy = false; if (error) { paid.disabled = false; msg.textContent = error.message; return; } if (typeof global.showToast === "function") global.showToast("Merci ! VENDORA vérifie votre paiement."); refresh(); });
+      paid.addEventListener("click", async () => { if (st.busy) return; st.busy = true; paid.disabled = true; const { error } = await st.client.rpc("declare_link_paid", { p_id: r.id, p_note: null }); st.busy = false; if (!error) global.document.dispatchEvent(new CustomEvent("vendora:payment-pending")); if (error) { paid.disabled = false; msg.textContent = error.message; return; } if (typeof global.showToast === "function") global.showToast("Merci ! VENDORA vérifie votre paiement."); refresh(); });
       box.append(msg, a, paid, cancel);
     } else {
       msg.textContent = "Paiement annoncé. VENDORA vérifie la réception de l'argent puis active votre formule (en général en quelques heures).";
@@ -179,6 +179,7 @@
       st.busy = false; go.disabled = false;
       if (error) { msg.textContent = error.message || "Erreur"; msg.style.color = "#c0392b"; return; }
       if (typeof global.showToast === "function") global.showToast("Demande envoyée. VENDORA vérifie votre paiement puis active votre formule.");
+      global.document.dispatchEvent(new CustomEvent("vendora:payment-pending"));
       refresh();
     });
     panel.append(f);

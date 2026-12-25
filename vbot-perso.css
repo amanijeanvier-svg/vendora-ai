@@ -1,0 +1,59 @@
+/* Le robot lui-même : plus de rond autour, il est libre. */
+#vbot-dock.vbot-perso{width:66px;height:78px;border:0;border-radius:0;background:none;box-shadow:none;padding:0;touch-action:none}
+#vbot-dock.vbot-perso:hover{box-shadow:none}
+.vbot-perso .rb{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.vbot-avatar .rb{animation:none!important}
+.rb g,.rb-shadow{transform-box:view-box}
+.rb-shadow{fill:rgba(0,0,0,.22)}
+.rb-all{transform-origin:60px 131px;transition:transform .35s;animation:rb-breathe 2.6s ease-in-out infinite}
+.rb-head{transform-origin:60px 66px}
+.rb-armL{transform-origin:33px 76px}.rb-armR{transform-origin:87px 76px}
+.rb-legL{transform-origin:50px 101px}.rb-legR{transform-origin:70px 101px}
+.rb-eyes{transform-origin:60px 44px;animation:rb-blink 4.2s infinite}
+.rb-shut,.rb-z,.rb-stars{display:none}
+.is-walk .rb-legL{animation:rb-step .36s ease-in-out infinite}.is-walk .rb-legR{animation:rb-step .36s ease-in-out infinite reverse}
+.is-walk .rb-all{animation:rb-bump .18s ease-in-out infinite;transform:rotate(5deg)}
+.is-walk.to-left .rb-all{animation-name:rb-bumpL}
+.is-walk .rb-armL{animation:rb-swing .36s ease-in-out infinite reverse}.is-walk .rb-armR{animation:rb-swing .36s ease-in-out infinite}
+.is-held .rb-legL{animation:rb-step .25s ease-in-out infinite}.is-held .rb-legR{animation:rb-step .25s ease-in-out infinite reverse}
+.is-held .rb-armL{animation:rb-upL .2s ease-in-out infinite alternate}.is-held .rb-armR{animation:rb-upR .2s ease-in-out infinite alternate}
+.is-held .rb-all{animation:rb-dance .5s ease-in-out infinite}
+.rb-box{display:none}
+.is-boxed .rb-box{display:block}
+.is-boxed .rb-all{animation:none;transform:scale(.56)}
+.is-boxed .rb-shadow{display:none}
+#vbot-dock.vbot-perso.is-away{display:none}
+.is-wave .rb-armR,.rb[data-mood="happy"] .rb-armR{animation:rb-wave .6s ease-in-out 3}
+.is-wave .rb-head{animation:rb-tilt 1.2s ease-in-out}
+.is-jump .rb-all{animation:rb-jump .9s cubic-bezier(.3,.7,.4,1)}
+.is-spin .rb-all{transform-origin:60px 75px;animation:rb-spin .9s ease-in-out}
+.is-dance .rb-all{animation:rb-dance .65s ease-in-out infinite}
+.is-dance .rb-armL,.is-party .rb-armL,.rb[data-mood="proud"] .rb-armL{animation:rb-upL .4s ease-in-out infinite alternate}
+.is-dance .rb-armR,.is-party .rb-armR,.rb[data-mood="proud"] .rb-armR{animation:rb-upR .4s ease-in-out infinite alternate}
+.is-party .rb-all{animation:rb-jump .8s ease-in-out infinite}
+.is-party .rb-stars,.rb[data-mood="proud"] .rb-stars{display:block;animation:rb-twinkle .7s ease-in-out infinite alternate}
+.is-look .rb-head{animation:rb-look 2.2s ease-in-out}
+.is-worry .rb-all{animation:rb-shake .25s ease-in-out infinite}
+.is-worry .rb-mouth,.rb[data-mood="worried"] .rb-mouth,.rb[data-mood="annoyed"] .rb-mouth,.rb[data-mood="serious"] .rb-mouth{transform:translateY(108px) scaleY(-1)}
+.is-sleep .rb-eyes{display:none}.is-sleep .rb-shut,.is-sleep .rb-z{display:block}
+.is-sleep .rb-z{animation:rb-zzz 2s ease-in-out infinite}
+.is-sleep .rb-head{transform:rotate(9deg)}.is-sleep .rb-all{animation-duration:4s}
+@keyframes rb-breathe{50%{transform:translateY(-4px)}}
+@keyframes rb-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes rb-step{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(26deg)}}
+@keyframes rb-bump{0%,100%{transform:rotate(7deg)}50%{transform:rotate(7deg) translateY(-3px)}}
+@keyframes rb-bumpL{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(-7deg) translateY(-3px)}}
+@keyframes rb-swing{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(22deg)}}
+@keyframes rb-wave{0%,100%{transform:rotate(-105deg)}50%{transform:rotate(-145deg)}}
+@keyframes rb-tilt{50%{transform:rotate(-9deg)}}
+@keyframes rb-jump{0%,100%{transform:none}15%{transform:scale(1.1,.86)}50%{transform:translateY(-34px) scale(.95,1.08)}85%{transform:scale(1.12,.85)}}
+@keyframes rb-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes rb-dance{0%,100%{transform:rotate(-11deg)}50%{transform:rotate(11deg) translateY(-6px)}}
+@keyframes rb-upL{from{transform:rotate(100deg)}to{transform:rotate(140deg)}}
+@keyframes rb-upR{from{transform:rotate(-100deg)}to{transform:rotate(-140deg)}}
+@keyframes rb-twinkle{from{opacity:.25}to{opacity:1}}
+@keyframes rb-look{25%{transform:translateX(-5px) rotate(-10deg)}70%{transform:translateX(5px) rotate(10deg)}}
+@keyframes rb-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes rb-zzz{0%{opacity:0;transform:translateY(6px)}50%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+@media(max-width:900px){#vbot-dock.vbot-perso,body:not(.buyer-mode):not(.auth-locked) .vbot-dock.vbot-perso,body.buyer-mode .vbot-dock.vbot-perso{width:60px;height:70px}}
+@media(prefers-reduced-motion:reduce){.rb *{animation:none!important}}

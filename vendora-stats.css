@@ -1,0 +1,49 @@
+/* VENDORA AI — statistiques BUSINESS */
+#page-stats{--s-bg:#F7F9FC;--s-card:#FFFFFF;--s-green:#087F61;--s-green2:#20B982;--s-blue:#315B91;--s-violet:#8056B8;--s-text:#202B3C;--s-muted:#788497;--s-line:#E6EAF0}
+html[data-theme="dark"] #page-stats{--s-bg:#0f1211;--s-card:#171b19;--s-green:#4cc797;--s-green2:#4cc797;--s-blue:#8fb4ea;--s-violet:#c2a1ee;--s-text:#eef1f0;--s-muted:#9aa5a1;--s-line:#2a302d}
+#page-stats .vs-wrap{max-width:1440px;margin:0 auto;padding:28px;background:var(--s-bg);color:var(--s-text);border-radius:14px}
+#page-stats h1{font-size:26px;margin:0 0 4px}
+#page-stats h2{font-size:18px;margin:0}
+#statsRoot,#statsTools{display:grid;gap:16px}
+#statsTools[hidden],#statsCustom[hidden]{display:none}
+#statsTools{margin:12px 0 16px}
+.vs-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.vs-filters button,.vs-main{min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--s-line);background:var(--s-card);color:var(--s-text);font-weight:700}
+.vs-filters button.active,.vs-main{background:var(--s-green);border-color:var(--s-green);color:#fff}
+html[data-theme="dark"] .vs-filters button.active,html[data-theme="dark"] .vs-main{color:#08130e}
+.vs-main{justify-self:start}
+.vs-filters label{display:grid;gap:4px;font-size:13px;color:var(--s-muted)}
+.vs-filters input{min-height:40px;border:1px solid var(--s-line);border-radius:10px;padding:0 8px;background:var(--s-card);color:var(--s-text)}
+.vs-period,.vs-empty{font-size:13px;color:var(--s-muted);margin:0}
+.vs-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.vs-kpi,.vs-card{background:var(--s-card);border:1px solid var(--s-line);border-radius:14px;padding:14px;min-width:0}
+.vs-kpi{display:flex;flex-direction:column;gap:4px;min-height:125px}
+.vs-kpi h3{margin:0;font-size:13px;font-weight:600;color:var(--s-muted)}
+.vs-kpi strong{font-size:28px;line-height:1.15;overflow-wrap:anywhere}
+.vs-kpi small{font-size:13px;color:var(--s-muted)}
+.vs-kpi[data-kpi="revenue"] strong,.vs-kpi[data-kpi="profit"] strong{color:var(--s-green)}
+.vs-kpi[data-kpi="basket"] strong{color:var(--s-blue)}
+.vs-kpi[data-kpi="conversion"] strong{color:var(--s-violet)}
+.vs-kpi .vs-delta.up{color:var(--s-green)}
+.vs-kpi .vs-delta.down{color:#b3412e}
+.vs-helps{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.vs-help{border:1px solid var(--s-line);background:transparent;color:var(--s-blue);border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;min-height:32px}
+.vs-card{display:grid;gap:10px;align-content:start}
+.vs-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vs-charts,.vs-lists{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.vs-chart{display:flex;align-items:flex-end;gap:2px;height:300px;padding-bottom:20px}
+.vs-chart>div{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.vs-chart i{display:block;background:var(--s-green2);border-radius:4px 4px 0 0;min-height:1px}
+.vs-chart small{position:absolute;bottom:-20px;left:0;font-size:11px;color:var(--s-muted);white-space:nowrap}
+.vs-line{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:14px}
+.vs-line i{grid-column:1/-1;height:10px;border-radius:99px;background:var(--s-line);overflow:hidden}
+.vs-line u{display:block;height:100%}
+.vs-line u.ok{background:var(--s-green2)}.vs-line u.run{background:var(--s-blue)}.vs-line u.bad{background:#c4553f}
+.vs-row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--s-line);padding-top:8px;font-size:14px}
+.vs-row span{display:grid;min-width:0;overflow-wrap:anywhere}
+.vs-row small{font-size:13px;color:var(--s-muted)}
+.vs-row b{white-space:nowrap}
+@media (min-width:900px){.vs-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.vs-charts{grid-template-columns:minmax(0,66fr) minmax(0,34fr)}.vs-lists{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1300px){.vs-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:600px){#page-stats .vs-wrap{padding:12px}.vs-kpis{gap:10px}.vs-kpi strong{font-size:22px}}
+@media (max-width:330px){.vs-kpis{grid-template-columns:minmax(0,1fr)}}
