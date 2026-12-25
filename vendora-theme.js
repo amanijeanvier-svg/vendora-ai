@@ -7,9 +7,9 @@
   function apply(mode) {
     var eff = effective(mode);
     root.setAttribute("data-theme", eff);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", eff === "dark" ? "#070b19" : "#6554d9");
-    var ic = eff === "dark" ? "☀️" : "🌙", lb = eff === "dark" ? "Passer au thème clair" : "Passer au thème sombre";
-    document.querySelectorAll("[data-theme-toggle]").forEach(function (b) { b.textContent = ic; b.setAttribute("aria-label", lb); b.title = lb; });
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", eff === "dark" ? "#0c0e0d" : "#6554d9");
+    var ic = eff === "dark" ? '<svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg>' : "🌙", lb = eff === "dark" ? "Passer au thème clair" : "Passer au thème sombre";
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (b) { b.innerHTML = ic; b.setAttribute("aria-label", lb); b.title = lb; });
     document.querySelectorAll("input[name=vTheme]").forEach(function (r) { r.checked = r.value === mode; });
   }
   function set(mode) { try { localStorage.setItem(KEY, mode); } catch (e) {} apply(mode); }
@@ -29,7 +29,7 @@
     if (acc && !document.getElementById("themePanel")) {
       var p = document.createElement("div"); p.className = "panel settings-panel"; p.id = "themePanel";
       p.innerHTML = '<h2>Apparence</h2><p class="small-note" style="margin-bottom:10px">Choisissez l\'ambiance de l\'application. Ce choix est gardé sur cet appareil.</p>' +
-        [["light", "☀️ Clair (original)"], ["dark", "🌙 Sombre (bleu nuit)"], ["auto", "📱 Automatique (comme votre téléphone)"]].map(function (o) {
+        [["light", "☀️ Clair (original)"], ["dark", "🌙 Sombre"], ["auto", "📱 Automatique (comme votre téléphone)"]].map(function (o) {
           return '<label class="pay-option"><input type="radio" name="vTheme" value="' + o[0] + '"> ' + o[1] + '</label>'; }).join("");
       p.addEventListener("change", function (e) { if (e.target && e.target.name === "vTheme") set(e.target.value); });
       acc.appendChild(p);

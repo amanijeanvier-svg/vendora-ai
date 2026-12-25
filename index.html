@@ -808,9 +808,13 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 <script src="./vendora-grades.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="./vendora-grades.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="./vendora-identity.css">
 </head>
 
 <body class="auth-locked">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol><symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 12v8h14v-8"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol><symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 0 1 0 6"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.500 3-5.500 6-5.500s6 2 6 5.500M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .7 3 2.5 3 5"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.500 4.200 1.1 6-5.400-3-5.400 3 1.1-6L3.200 9.400l6.1-.8z"/></symbol><symbol id="i-badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.500 11h10l2.500-8H6"/><circle cx="9" cy="19.500" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-7 7zM7.500 8.500h.01"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></symbol></svg>
 
 <!-- ÉCRAN DE CONNEXION / INSCRIPTION VENDEUR -->
 <div class="auth-screen" id="authScreen">
@@ -827,11 +831,11 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
       <h1>Bienvenue sur VENDORA</h1>
       <p>Que souhaitez-vous faire ?</p>
       <button type="button" class="entry-card" onclick="entryChoose('buy')">
-        <b>🛍️ Je veux acheter</b>
+        <b><span class="emo">🛍️</span><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg> Je veux acheter</b>
         <small>Parcourir les produits de plusieurs boutiques et commander sans créer de compte.</small>
       </button>
       <button type="button" class="entry-card" onclick="entryChoose('sell')">
-        <b>🏪 Je veux vendre</b>
+        <b><span class="emo">🏪</span><svg class="ico" aria-hidden="true"><use href="#i-shop"/></svg> Je veux vendre</b>
         <small>Créer ma boutique ou me connecter à mon espace vendeur.</small>
       </button>
       <button type="button" class="auth-link entry-install" data-install hidden onclick="installApp()">📲 Installer l'application sur mon téléphone</button>
@@ -878,7 +882,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
       </div>
     </div>
 
-    <a class="auth-market" href="#m">🛍️ Je suis acheteur : parcourir la marketplace</a>
+    <a class="auth-market" href="#m"><span class="emo">🛍️</span><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg> Je suis acheteur : parcourir la marketplace</a>
     <p class="auth-foot" style="margin-top:10px"><a href="#m/legal/confidentialite">Confidentialité</a> · <a href="#m/legal/conditions">Conditions</a> · <a href="#m/aide">Aide</a></p>
     <p class="auth-foot">Chaque vendeur dispose de son propre espace. Vos produits, commandes et clients ne sont jamais mélangés avec ceux d'un autre compte.</p>
   </div>
@@ -896,22 +900,22 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
   </div>
 
   <div class="nav-label">ESPACE VENDEUR</div>
-  <button class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')"><span class="nav-icon">▦</span>Tableau de bord</button>
-  <button class="nav-item" data-page="assistant" onclick="navigate('assistant')"><span class="nav-icon">✦</span>Assistant commercial</button>
-  <button class="nav-item" data-page="studio" onclick="navigate('studio')"><span class="nav-icon">✧</span>Studio publicitaire</button>
-  <button class="nav-item" data-page="products" onclick="navigate('products')"><span class="nav-icon">◇</span>Mes produits</button>
-  <button class="nav-item" data-page="orders" onclick="navigate('orders')"><span class="nav-icon">▤</span>Commandes</button>
-  <button class="nav-item" data-page="customers" onclick="navigate('customers')"><span class="nav-icon">♙</span>Mes clients</button>
-  <button class="nav-item" data-page="store" onclick="navigate('store')"><span class="nav-icon">⌂</span>Ma boutique</button>
-  <button class="nav-item" data-page="subscription" onclick="navigate('subscription')"><span class="nav-icon">★</span>Mon abonnement</button>
-  <button class="nav-item" data-page="reputation" onclick="navigate('reputation')"><span class="nav-icon">✔</span>Ma réputation</button>
+  <button class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')"><span class="nav-icon"><span class="emo">▦</span><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></span>Tableau de bord</button>
+  <button class="nav-item" data-page="assistant" onclick="navigate('assistant')"><span class="nav-icon"><span class="emo">✦</span><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>Assistant commercial</button>
+  <button class="nav-item" data-page="studio" onclick="navigate('studio')"><span class="nav-icon"><span class="emo">✧</span><svg class="ico" aria-hidden="true"><use href="#i-megaphone"/></svg></span>Studio publicitaire</button>
+  <button class="nav-item" data-page="products" onclick="navigate('products')"><span class="nav-icon"><span class="emo">◇</span><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>Mes produits</button>
+  <button class="nav-item" data-page="orders" onclick="navigate('orders')"><span class="nav-icon"><span class="emo">▤</span><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></span>Commandes</button>
+  <button class="nav-item" data-page="customers" onclick="navigate('customers')"><span class="nav-icon"><span class="emo">♙</span><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span>Mes clients</button>
+  <button class="nav-item" data-page="store" onclick="navigate('store')"><span class="nav-icon"><span class="emo">⌂</span><svg class="ico" aria-hidden="true"><use href="#i-shop"/></svg></span>Ma boutique</button>
+  <button class="nav-item" data-page="subscription" onclick="navigate('subscription')"><span class="nav-icon"><span class="emo">★</span><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg></span>Mon abonnement</button>
+  <button class="nav-item" data-page="reputation" onclick="navigate('reputation')"><span class="nav-icon"><span class="emo">✔</span><svg class="ico" aria-hidden="true"><use href="#i-badge"/></svg></span>Ma réputation</button>
 
   <div class="nav-label">ESPACE PUBLIC</div>
-  <button class="nav-item" data-page="marketplace" onclick="navigate('marketplace')"><span class="nav-icon">◈</span>Marketplace</button>
+  <button class="nav-item" data-page="marketplace" onclick="navigate('marketplace')"><span class="nav-icon"><span class="emo">◈</span><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg></span>Marketplace</button>
 
   <div class="nav-label">CONFIGURATION</div>
-  <button class="nav-item" data-page="account" onclick="navigate('account')"><span class="nav-icon">☺</span>Mon compte</button>
-  <button class="nav-item" data-page="settings" onclick="navigate('settings')"><span class="nav-icon">⚙</span>Paramètres</button>
+  <button class="nav-item" data-page="account" onclick="navigate('account')"><span class="nav-icon"><span class="emo">☺</span><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span>Mon compte</button>
+  <button class="nav-item" data-page="settings" onclick="navigate('settings')"><span class="nav-icon"><span class="emo">⚙</span><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></span>Paramètres</button>
 
   <div class="sidebar-bottom">
     <div class="profile-mini" role="button" tabindex="0" style="cursor:pointer" onclick="navigate('account')" onkeydown="if(event.key==='Enter')navigate('account')" aria-label="Ouvrir mon compte">
@@ -926,18 +930,18 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 </aside>
 
 <nav class="tabbar" aria-label="Navigation principale">
-  <button class="tab-item active" data-page="dashboard" onclick="navigate('dashboard')"><i>▦</i><span>Accueil</span></button>
-  <button class="tab-item" data-page="products" onclick="navigate('products')"><i>◇</i><span>Produits</span></button>
-  <button class="tab-item" data-page="orders" onclick="navigate('orders')"><i>▤</i><span>Commandes</span></button>
-  <button class="tab-item" data-page="store" onclick="navigate('store')"><i>⌂</i><span>Boutique</span></button>
-  <button class="tab-item" onclick="toggleSidebar()"><i>☰</i><span>Menu</span></button>
+  <button class="tab-item active" data-page="dashboard" onclick="navigate('dashboard')"><i><span class="emo">▦</span><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></i><span>Accueil</span></button>
+  <button class="tab-item" data-page="products" onclick="navigate('products')"><i><span class="emo">◇</span><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></i><span>Produits</span></button>
+  <button class="tab-item" data-page="orders" onclick="navigate('orders')"><i><span class="emo">▤</span><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></i><span>Commandes</span></button>
+  <button class="tab-item" data-page="store" onclick="navigate('store')"><i><span class="emo">⌂</span><svg class="ico" aria-hidden="true"><use href="#i-shop"/></svg></i><span>Boutique</span></button>
+  <button class="tab-item" onclick="toggleSidebar()"><i><span class="emo">☰</span><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></i><span>Menu</span></button>
 </nav>
 <div class="overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
 <main class="main">
   <header class="topbar">
     <div class="topbar-left">
-      <button class="mobile-menu" onclick="toggleSidebar()" aria-label="Ouvrir le menu">☰</button>
+      <button class="mobile-menu" onclick="toggleSidebar()" aria-label="Ouvrir le menu"><span class="emo">☰</span><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
       <div>
         <div class="page-title" id="topTitle">Tableau de bord</div>
         <div class="page-subtitle">Bienvenue dans votre espace VENDORA AI</div>
@@ -946,13 +950,13 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
     <div class="topbar-right">
       <span class="top-date" id="currentDate"></span>
       <div class="bell-wrap">
-        <button class="btn btn-light btn-small" id="bellBtn" onclick="toggleNotifPanel()" aria-label="Notifications">🔔<span class="bell-count" id="bellCount" hidden>0</span></button>
+        <button class="btn btn-light btn-small" id="bellBtn" onclick="toggleNotifPanel()" aria-label="Notifications"><span class="emo">🔔</span><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="bell-count" id="bellCount" hidden>0</span></button>
         <div class="notif-panel" id="notifPanel" hidden>
           <div class="notif-head"><b>Notifications</b><button type="button" class="btn btn-light btn-small" onclick="markNotifsRead()">Tout lire</button></div>
           <div id="notifList"></div>
         </div>
       </div>
-      <button class="btn btn-light btn-small" onclick="navigate('settings')">⚙ Paramètres</button>
+      <button class="btn btn-light btn-small" onclick="navigate('settings')"><span class="emo">⚙</span><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Paramètres</button>
     </div>
   </header>
 
@@ -1038,7 +1042,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
               <button onclick="openOrderModal()">🧾 Nouvelle commande</button>
               <button onclick="navigate('orders')">📦 Voir les commandes</button>
               <button onclick="navigate('studio')">✍️ Créer une publicité</button>
-              <button onclick="navigate('store')">🏪 Ma boutique</button>
+              <button onclick="navigate('store')"><span class="emo">🏪</span><svg class="ico" aria-hidden="true"><use href="#i-shop"/></svg> Ma boutique</button>
               <button onclick="exportData()">💾 Sauvegarder</button>
             </div>
           </div>
@@ -1396,7 +1400,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
             <h1>Marketplace</h1>
             <p>Découvrez les produits disponibles dans le catalogue de cette installation.</p>
           </div>
-          <button class="btn btn-light" onclick="openCart()">🛒 Panier <span id="cartCount">0</span></button>
+          <button class="btn btn-light" onclick="openCart()"><span class="emo">🛒</span><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg> Panier <span id="cartCount">0</span></button>
         </div>
 
         <div class="panel" style="margin-bottom:18px">
@@ -1755,8 +1759,8 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
     <div class="bz-bar">
       <button type="button" class="bz-brand" data-bz="home"><i>V</i> VENDORA</button>
       <div class="bz-actions">
-        <button type="button" class="bz-iconbtn" data-bz="cart" aria-label="Panier">🛒<span class="bz-count" id="bzCartCount" hidden>0</span></button>
-        <button type="button" class="bz-iconbtn" data-bz="menu" aria-label="Menu">☰</button>
+        <button type="button" class="bz-iconbtn" data-bz="cart" aria-label="Panier"><span class="emo">🛒</span><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span class="bz-count" id="bzCartCount" hidden>0</span></button>
+        <button type="button" class="bz-iconbtn" data-bz="menu" aria-label="Menu"><span class="emo">☰</span><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
     </div>
     <div class="bz-search" id="bzSearchWrap"><input id="bzSearch" type="search" placeholder="Rechercher un produit ou une boutique…" autocomplete="off"></div>
@@ -6403,6 +6407,11 @@ function bzFilterSheet(open) {
 
 const BZ_ICONS = [[/robe|v[êe]tement|mode|habit|tenue|pagne|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/sac/i, "👜"], [/bijou|montre/i, "💍"], [/beaut|cosm|parfum|soin|cheveu|perruque/i, "💄"], [/t[ée]l[ée]phone|[ée]lectro|informatique|ordinateur/i, "📱"], [/maison|d[ée]co|cuisine|meuble/i, "🏠"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/enfant|b[ée]b[ée]|jouet/i, "🧸"], [/sport|fitness/i, "⚽"], [/auto|moto|v[ée]hicule/i, "🚗"], [/livre|papeterie|[ée]cole/i, "📚"], [/accessoire|lunette/i, "🕶️"]];
 function bzCatIcon(c) { const m = BZ_ICONS.find(x => x[0].test(c)); return m ? m[1] : "🛍️"; }
+/* Mode sombre : la photo d'un article de la catégorie, sinon une étiquette dessinée. */
+function bzCatPicture(c) {
+  const p = bz.products.find(x => x.category === c && x.image);
+  return p ? `<img class="ico photo" src="${escapeHTML(p.image)}" alt="" loading="lazy">` : '<svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>';
+}
 
 function bzRail(title, products, seeAll) {
   if (!products.length) return "";
@@ -6422,16 +6431,16 @@ function bzMarketHome() {
   const free = inStock.filter(p => { const s = bz.stores[p.storeId]; return s && s.delivery_fee != null && Number(s.delivery_fee) === 0; }).slice(0, 12);
   const top = (bz.grades || []).map(g => stores.find(s => s.id === g.store_id)).filter(Boolean).slice(0, 8);
   const topStores = top.length ? `<section class="bz-sec"><div class="bz-sec-head"><h2>🏆 Meilleures boutiques</h2><button type="button" data-bz="tab" data-v="stores">Voir tout ›</button></div><div class="bz-hrail">${top.map(s => `<div class="bz-hitem wide">${bzStoreCard(s)}</div>`).join("")}</div></section>` : "";
-  const catSecs = catList.filter(c => cats[c] >= 2).slice(0, 4).map(c => bzRail(`${bzCatIcon(c)} ${escapeHTML(c)}`, inStock.filter(p => p.category === c).slice(0, 12), "cat:" + c)).join("");
+  const catSecs = catList.filter(c => cats[c] >= 2).slice(0, 4).map(c => bzRail(`<span class="emo">${bzCatIcon(c)} </span>${escapeHTML(c)}`, inStock.filter(p => p.category === c).slice(0, 12), "cat:" + c)).join("");
   return `
     <section class="bz-hero"><h1>Le marché en ligne des boutiques de Côte d'Ivoire</h1>
       <p>${inStock.length} produit${inStock.length > 1 ? "s" : ""} · ${stores.length} boutique${stores.length > 1 ? "s" : ""}</p></section>
     <section class="bz-sec"><div class="bz-sec-head"><h2>Catégories</h2></div>
-      <div class="bz-catrail"><button type="button" class="bz-cat" data-bz="all"><i>🛒</i><span>Tout voir</span></button>
-      ${catList.map(c => `<button type="button" class="bz-cat" data-bz="cat" data-v="${escapeHTML(c)}"><i>${bzCatIcon(c)}</i><span>${escapeHTML(c)}</span></button>`).join("")}</div></section>
+      <div class="bz-catrail"><button type="button" class="bz-cat" data-bz="all"><i><span class="emo">🛒</span><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg></i><span>Tout voir</span></button>
+      ${catList.map(c => `<button type="button" class="bz-cat" data-bz="cat" data-v="${escapeHTML(c)}"><i><span class="emo">${bzCatIcon(c)}</span>${bzCatPicture(c)}</i><span>${escapeHTML(c)}</span></button>`).join("")}</div></section>
     ${bzRail("✔ Sélection Business", inStock.filter(p => bzIsBiz(p.storeId)).sort((a, b) => bz.biz[a.storeId] - bz.biz[b.storeId] || b.createdAt - a.createdAt).slice(0, 12), "")}
-    ${bzRail("🆕 Nouveautés", news, "sort:new")}
-    ${bzRail("🔥 Les plus populaires", pop, "sort:popular")}
+    ${bzRail('<span class="emo">🆕 </span>Nouveautés', news, "sort:new")}
+    ${bzRail('<span class="emo">🔥 </span>Les plus populaires', pop, "sort:popular")}
     ${bzRail("⭐ Bien notés", rated, "sort:rated")}
     ${bzRail("🚚 Livraison offerte", free, "")}
     ${topStores}
