@@ -38,6 +38,7 @@
       ]);
       if (subR.error) throw subR.error;
       render(nodes, store, subR.data || {}, plansR.data || [], infoR.data || {}, (linksR.error || !Array.isArray(linksR.data)) ? null : linksR.data);
+      global.renderBusinessStats?.(subR.data || {});
       await warnExpiry(nodes, store, subR.data || {});
     } catch (e) { nodes.panel.replaceChildren(el("h2", null, "Mon abonnement"), el("p", "helper-text", "Information momentanément indisponible. L'abonnement sera disponible après l'installation de la mise à jour.")); nodes.banner.style.display = "none"; }
   }
