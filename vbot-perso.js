@@ -20,14 +20,25 @@
     <g class="rb-roof"><path d="M25 26L33 9h54l8 17z" fill="#fff"/><path d="M33 9h11l-4 17H25zM55 9h11l1 17H53zM76 9h11l8 17H80z" fill="#ff6b3d"/><path d="M25 26q7 9 14 0q7 9 14 0q7 9 14 0q7 9 14 0q7 9 14 0z" fill="#ff6b3d"/></g>
   </g>
 </g>
-<g class="rb-box"><path d="M20 84h80v44q0 6-6 6H26q-6 0-6-6z" fill="#c9873f"/><path d="M20 84h80v11H20z" fill="#a86b2b"/><path d="M52 84h16v50H52z" fill="#e5b36b"/><path d="M52 102l8 14 9-14" fill="none" stroke="#066049" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g class="rb-z" fill="#8b5cf6" font-weight="800" font-family="sans-serif"><text x="92" y="30" font-size="16">z</text><text x="103" y="17" font-size="12">z</text></g>
 <g class="rb-stars" fill="#ffb020"><path d="M12 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M105 46l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M98 6l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
 </svg>`;
+  /* Sa maison, toujours visible dans son coin. */
+  const house = `<svg viewBox="0 0 80 84" aria-hidden="true">
+<ellipse cx="40" cy="80" rx="36" ry="4" fill="rgba(0,0,0,.18)"/>
+<path d="M10 34h60v42q0 4-4 4H14q-4 0-4-4z" fill="#c9873f"/><path d="M10 48h60M10 63h60" stroke="#a86b2b" stroke-width="2"/>
+<path d="M25 80V58q0-15 15-15t15 15v22z" fill="#241a12"/>
+<g class="nc-in"><circle cx="34" cy="64" r="4" fill="#7dffd0"/><circle cx="46" cy="64" r="4" fill="#7dffd0"/></g>
+<g class="nc-shut" fill="none" stroke="#7dffd0" stroke-width="2.5" stroke-linecap="round"><path d="M30 64q4 3 8 0M42 64q4 3 8 0"/></g>
+<path d="M2 38L40 6l38 32q1 4-4 4H6q-5 0-4-4z" fill="#ff6b3d"/><path d="M28 16L20 42h10l5-31zM52 16l8 26H50l-5-31z" fill="#fff"/>
+<circle cx="40" cy="30" r="8" fill="#066049"/><path d="M36 27l4 7 4-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="nc-z" fill="#8b5cf6" font-weight="800" font-family="sans-serif"><text x="62" y="20" font-size="13">z</text><text x="72" y="9" font-size="10">z</text></g>
+</svg>`;
+  let niche, inTimer = 0;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const POSES = ["walk", "wave", "jump", "spin", "dance", "sleep", "party", "worry", "look", "held"];
   const CONTROLS = "button,a[href],input,select,textarea,[role=button],[data-bz]";
-  const REST = 18000; // sans action pendant ce temps, il rentre dans sa boîte
+  const REST = 10000; // sans action pendant ce temps, il est « fatigué » et rentre dans sa niche
   let dock, pose = "", poseTimer = 0, restTimer = 0, liveTimer = 0, followTimer = 0, x = 0, y = 0, dragging = false, lastFollow = 0;
 
   function act(name, ms) {
@@ -94,24 +105,37 @@
     act("walk", ms);
     place(nx, ny, ms);
   }
-  function leaveBox() { dock.classList.remove("is-boxed"); if (pose === "sleep") act(""); }
+  function leaveBox() {
+    clearTimeout(liveTimer); clearTimeout(inTimer);
+    dock.classList.remove("is-boxed"); niche?.classList.remove("is-home", "is-peek");
+    if (pose === "sleep") act("");
+  }
   function goBox() {
     if (!dock || window.VBot?.isOpen() || window.VBotGuide?.isActive() || dragging) return rest();
     const home = homeRect();
+    if (!home.width) return rest();
+    dock.classList.remove("is-away");
     walkTo({ left: home.left, top: home.top });
     clearTimeout(liveTimer);
-    liveTimer = setTimeout(() => { dock.classList.add("is-boxed"); act("sleep"); }, still() ? 0 : 1900);
+    liveTimer = setTimeout(() => {
+      /* Il entre par la porte, regarde une dernière fois, puis s'endort. */
+      act("");
+      dock.classList.add("is-boxed");
+      niche.classList.add("is-peek");
+      inTimer = setTimeout(() => { niche.classList.remove("is-peek"); niche.classList.add("is-home"); }, still() ? 0 : 1400);
+    }, still() ? 0 : 1900);
   }
   function rest() { clearTimeout(restTimer); restTimer = setTimeout(goBox, REST); }
 
   /* Se rend là où l'action se fait. */
-  function follow(element, delay) {
+  /* passive : simple vérification de place (défilement, clavier…), qui ne le réveille pas. */
+  function follow(element, delay, passive) {
     clearTimeout(followTimer);
     followTimer = setTimeout(() => {
       if (!dock || dragging) return;
       const typing = document.activeElement && document.activeElement.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea");
       dock.classList.toggle("is-away", !!typing);
-      if (typing) return;
+      if (typing || (passive && dock.classList.contains("is-boxed"))) return;
       const layer = document.querySelector(".modal.show .modal-content, #bzSheet:not([hidden]) .bz-sheet-inner, #bzFSheet:not([hidden]) .bz-fsheet-inner");
       let target = element && element.isConnected && visible(element);
       if (!target && layer) target = visible(layer);
@@ -121,7 +145,7 @@
       clearTimeout(liveTimer);
       leaveBox();
       walkTo(spot);
-      rest();
+      if (!passive) rest();
     }, delay == null ? 350 : delay);
   }
 
@@ -180,13 +204,23 @@
       lastFollow = Date.now();
       follow(el);
     }, true);
-    document.addEventListener("focusin", () => follow(null, 50));
-    document.addEventListener("focusout", () => follow(null, 250));
+    document.addEventListener("focusin", e => {
+      /* Pendant la saisie il s'écarte tout de suite. */
+      if (e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea") && !e.target.closest("#vbot-root")) dock.classList.add("is-away");
+      follow(null, 50, true);
+    });
+    document.addEventListener("focusout", () => follow(null, 250, true));
     /* Quand la page bouge ou change de taille, il vérifie qu'il ne cache rien. */
-    const recheck = () => { if (!dock.classList.contains("is-boxed") && (x || y)) follow(null, 450); };
+    const recheck = () => { if (!dock.classList.contains("is-boxed") && (x || y)) follow(null, 450, true); };
     addEventListener("scroll", recheck, { passive: true, capture: true });
-    addEventListener("resize", () => { place(0, 0, 0); follow(null, 300); });
-    addEventListener("hashchange", () => follow(null, 500));
+    addEventListener("resize", () => { place(0, 0, 0); follow(null, 300, true); });
+    addEventListener("hashchange", () => follow(null, 500, true));
+    niche = document.createElement("button");
+    niche.type = "button"; niche.id = "vbot-niche"; niche.setAttribute("aria-label", "La niche de V-BOT : l'appeler");
+    niche.innerHTML = house;
+    document.getElementById("vbot-root").insertBefore(niche, dock);
+    /* On a besoin de lui : on touche sa niche, il sort. */
+    niche.addEventListener("click", () => { leaveBox(); window.VBot.open(); act("jump", 900); rest(); });
     act("wave", 2200);
     rest();
     live();

@@ -18,10 +18,29 @@
 .is-held .rb-legL{animation:rb-step .25s ease-in-out infinite}.is-held .rb-legR{animation:rb-step .25s ease-in-out infinite reverse}
 .is-held .rb-armL{animation:rb-upL .2s ease-in-out infinite alternate}.is-held .rb-armR{animation:rb-upR .2s ease-in-out infinite alternate}
 .is-held .rb-all{animation:rb-dance .5s ease-in-out infinite}
-.rb-box{display:none}
-.is-boxed .rb-box{display:block}
-.is-boxed .rb-all{animation:none;transform:scale(.56)}
-.is-boxed .rb-shadow{display:none}
+#vbot-dock.vbot-perso{transition-property:transform,opacity}
+#vbot-dock.vbot-perso.is-boxed{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+.is-boxed .rb-all{animation:none;transform:scale(.3)}
+#vbot-niche{position:fixed;right:10px;bottom:14px;width:70px;height:74px;padding:0;border:0;background:none;cursor:pointer;z-index:9996}
+#vbot-niche svg{width:100%;height:100%;display:block;overflow:visible}
+#vbot-niche .nc-in,#vbot-niche .nc-shut,#vbot-niche .nc-z{display:none}
+#vbot-niche.is-peek .nc-in{display:block}
+#vbot-niche.is-home .nc-shut,#vbot-niche.is-home .nc-z{display:block;animation:rb-zzz 2.4s ease-in-out infinite}
+#vbot-niche.is-home .nc-shut{animation:none}
+@media(max-width:900px){
+  #vbot-niche{width:62px;height:66px}
+  body:not(.buyer-mode):not(.auth-locked) #vbot-niche{bottom:calc(84px + env(safe-area-inset-bottom))}
+  body.buyer-mode #vbot-niche{bottom:78px}
+}
+/* La maison s'efface seulement pendant un formulaire, une fiche, le panier ou la saisie. */
+body:has(.modal.show) #vbot-niche,
+body:has(#bzSheet:not([hidden])) #vbot-niche,
+body:has(#bzFSheet:not([hidden])) #vbot-niche,
+body:has(#bzMenu:not([hidden])) #vbot-niche,
+body.buyer-mode:has(#bzMain form) #vbot-niche,
+body.buyer-mode:has(#bzMain .bz-total) #vbot-niche,
+body:has(input:not([type="checkbox"]):not([type="radio"]):focus) #vbot-niche,
+body:has(textarea:focus) #vbot-niche{display:none}
 #vbot-dock.vbot-perso.is-away{display:none}
 .is-wave .rb-armR,.rb[data-mood="happy"] .rb-armR{animation:rb-wave .6s ease-in-out 3}
 .is-wave .rb-head{animation:rb-tilt 1.2s ease-in-out}
