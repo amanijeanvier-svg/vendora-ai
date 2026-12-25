@@ -6013,14 +6013,80 @@ async function loadCommissionPanel(force) {
   const baseTxt = st.base === "total" ? "le total de la commande (livraison comprise)" : "le montant des articles (hors livraison)";
   box.innerHTML = "";
   const lines = [
-    st.enabled ? "Taux actuel : " + escapeHTML(String(st.rate_percent)) + " % sur " + baseTxt + ", calculé quand une commande de la marketplace est livrée." : "Aucune nouvelle commission n'est appliquée actuellement.",
+    st.enabled ? "Taux actuel : " + escapeHTML(String(st.rate_percent)) + " % sur " + baseTxt + ", calculé quand une commande de la marketplace est livrée et payée." : "Aucune nouvelle commission n'est appliquée actuellement.",
     "Commissions dues : <b>" + f(data.accrued) + "</b> (" + Number(data.orders) + " commande(s))",
     "Déjà reversé : <b>" + f(data.paid) + "</b>",
     "Reste à reverser : <b>" + f(data.balance) + "</b>",
     "Le paiement client se fait en espèces à la livraison : vous encaissez, puis vous reversez la commission à VENDORA. Les versements sont enregistrés à la main par VENDORA, rien n'est prélevé automatiquement."
   ];
   box.innerHTML = lines.map(l => "<div style=\"margin:4px 0\">" + l + "</div>").join("");
+  await renderCommissionPay(box);
 }
+
+/* Payer la commission : lien de paiement ou numéro de VENDORA, à partir du montant minimum. */
+async function renderCommissionPay(box) {
+  const { data, error } = await sb.rpc("get_my_commission_payment", { p_store: cloudStore.id });
+  if (error || !data) return; /* SQL 014 pas encore installé : rien ne change */
+  const balance = Number(data.balance) || 0, min = Number(data.min_amount) || 0, r = data.request;
+  commissionAlert(balance, min, r);
+  const zone = document.createElement("div");
+  zone.id = "commissionPay";
+  zone.style.marginTop = "12px";
+  if (!r && (balance <= 0 || balance < min)) {
+    zone.innerHTML = `<p class="small-note">Le paiement sera demandé à partir de ${money(min)}.</p>`;
+    box.append(zone);
+    return;
+  }
+  const info = await sb.rpc("get_payment_info");
+  const n = info.data || {};
+  const numbers = [["Wave", n.wave], ["Orange Money", n.orange_money], ["MTN MoMo", n.mtn_momo], ["Moov Money", n.moov_money]]
+    .filter(x => x[1]).map(x => `<div>${x[0]} : <b>${escapeHTML(x[1])}</b></div>`).join("");
+  const amount = money(r ? Number(r.amount_xof) : balance);
+  let html = `<p><b>À payer : ${amount}</b>${r ? " · réf. " + escapeHTML(r.reference) : ""}</p>`;
+  if (!r) html += `<button type="button" class="btn btn-primary" data-commission="ask">Demander un lien de paiement</button>`;
+  else if (r.status === "paid_declared") html += `<p>Paiement annoncé. VENDORA vérifie la réception de l'argent.</p>`;
+  else {
+    html += r.payment_url && /^https:\/\//.test(r.payment_url)
+      ? `<p><a class="btn btn-primary" href="${escapeHTML(r.payment_url)}" target="_blank" rel="noopener">Payer ${amount}</a></p>`
+      : `<p>Votre demande est envoyée. Le lien apparaîtra ici.</p>`;
+    if (numbers) html += `<p class="small-note">Ou envoyez l'argent à ce numéro, avec la référence ${escapeHTML(r.reference)} :</p>${numbers}`;
+    html += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn btn-primary" data-commission="paid" data-id="${r.id}">J'ai payé</button><button type="button" class="btn btn-light" data-commission="cancel" data-id="${r.id}">Annuler</button></div>`;
+  }
+  zone.innerHTML = html;
+  box.querySelector("#commissionPay")?.remove();
+  box.append(zone);
+}
+
+/* Message sur le tableau de bord quand le minimum est atteint. */
+function commissionAlert(balance, min, request) {
+  const grid = document.querySelector("#page-dashboard .stats-grid");
+  if (!grid) return;
+  let alert = document.getElementById("commissionAlert");
+  const due = balance > 0 && balance >= min && !(request && request.status === "paid_declared");
+  if (!due) { alert?.remove(); return; }
+  if (!alert) { alert = document.createElement("div"); alert.id = "commissionAlert"; alert.className = "panel"; grid.before(alert); }
+  alert.style.borderLeft = "4px solid #e67e22";
+  alert.innerHTML = `<p style="margin:0 0 8px"><b>Commission à payer : ${money(balance)}</b></p><button type="button" class="btn btn-primary" data-commission="open">Payer ma commission</button>`;
+}
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest?.("[data-commission]");
+  if (!button) return;
+  const action = button.dataset.commission;
+  if (action === "open") {
+    navigate(document.getElementById("cloudCommissionPanel").closest(".page").id.replace("page-", ""));
+    setTimeout(() => document.getElementById("cloudCommissionPanel").scrollIntoView(), 100);
+    return;
+  }
+  if (action === "cancel" && !confirm("Annuler cette demande de paiement ?")) return;
+  button.disabled = true;
+  const call = action === "ask" ? ["request_commission_link", { p_store: cloudStore.id }]
+    : action === "paid" ? ["declare_commission_paid", { p_id: button.dataset.id }]
+    : ["cancel_commission_link", { p_id: button.dataset.id }];
+  const { error } = await sb.rpc(call[0], call[1]);
+  showToast(error ? error.message : action === "ask" ? "Demande envoyée." : action === "paid" ? "Merci, nous vérifions votre paiement." : "Demande annulée.", error ? "error" : "success");
+  loadCommissionPanel(true);
+});
 
 function renderCloudSections() {
   renderDashboard();
