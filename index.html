@@ -2216,15 +2216,45 @@ function orderBalance(order) {
   return Math.max(0, Number(order.total || 0) - Number(order.amountPaid || 0));
 }
 
+/* Ventes du tableau de bord : saisies sur l'appareil + commandes enregistrées dans le cloud (en ligne et manuelles).
+   En ligne, une vente est « terminée » si la commande est terminée, ou livrée et payée. */
+function dashboardOrders() {
+  const costOf = id => Number(data.products.find(p => p.id === id)?.costPrice || 0);
+  const local = data.orders.map(o => ({ ...o, label: statusLabel(o.status), lines: [{ id: o.productId || o.productName, name: o.productName, quantity: o.quantity, unitPrice: o.unitPrice, unitCost: o.unitCost }] }));
+  let cloud = [];
+  try {
+    if (cloudStore) cloud = cloudOrders.map(o => {
+      const total = Number(o.total_amount || 0);
+      const received = cloudPayments.filter(p => p.order_id === o.id && p.status === "paid").reduce((sum, p) => sum + Number(p.amount || 0), 0);
+      const dead = ["rejected", "cancelled"].includes(o.status) || o.payment_status === "refunded";
+      const done = o.status === "completed" || (o.status === "delivered" && o.payment_status === "paid");
+      const items = o.items || [];
+      return {
+        status: dead ? "cancelled" : done ? "completed" : "open",
+        label: CLOUD_ORDER_STATUS[o.status] || o.status,
+        total,
+        amountPaid: o.payment_status === "paid" ? total : received,
+        customer: o.customer_name || "",
+        productName: items.map(i => i.product_name).join(", "),
+        variantLabel: items.length === 1 ? items[0].variant_label : "",
+        createdAt: Date.parse(o.created_at),
+        lines: items.map(i => ({ id: i.product_id || i.product_name, name: i.product_name, quantity: Number(i.quantity || 0), unitPrice: Number(i.unit_price || 0), unitCost: costOf(i.product_id) }))
+      };
+    });
+  } catch (error) { /* appel avant le chargement du module cloud : ventes locales seulement */ }
+  return local.concat(cloud);
+}
+
 function renderDashboard() {
-  const completed = data.orders.filter(order => order.status === "completed");
+  const orders = dashboardOrders();
+  const completed = orders.filter(order => order.status === "completed");
   const revenue = completed.reduce((sum, order) => sum + Number(order.total || 0), 0);
 
-  const profit = completed
-    .filter(order => order.unitCost > 0)
-    .reduce((sum, order) => sum + (order.unitPrice - order.unitCost) * order.quantity, 0);
+  const profit = completed.flatMap(order => order.lines)
+    .filter(line => line.unitCost > 0)
+    .reduce((sum, line) => sum + (line.unitPrice - line.unitCost) * line.quantity, 0);
 
-  const receivable = data.orders
+  const receivable = orders
     .filter(order => order.status !== "cancelled")
     .reduce((sum, order) => sum + orderBalance(order), 0);
 
@@ -2233,9 +2263,11 @@ function renderDashboard() {
   setText("statRevenue", money(revenue));
   setText("statProfit", money(profit));
   setText("statReceivable", money(receivable));
-  setText("statOrders", data.orders.length);
+  setText("statOrders", orders.length);
   setText("statProducts", data.products.length);
-  setText("statCustomers", data.customers.length);
+  let cloudCount = 0;
+  try { if (cloudStore) cloudCount = cloudCustomers.length; } catch (error) { /* idem */ }
+  setText("statCustomers", Math.max(data.customers.length, cloudCount));
   setText("statStockValue", money(stockValue));
   setText("statLowStock", lowStockItems().length);
 
@@ -2244,7 +2276,7 @@ function renderDashboard() {
   renderLowStock();
   renderTopProducts();
 
-  const recent = [...data.orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
+  const recent = [...orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
   const container = document.getElementById("recentOrders");
 
   if (!container) return;
@@ -2262,11 +2294,56 @@ function renderDashboard() {
             <td data-label="Client">${escapeHTML(order.customer)}</td>
             <td data-label="Produit">${escapeHTML(order.productName)}${order.variantLabel ? " (" + escapeHTML(order.variantLabel) + ")" : ""}</td>
             <td data-label="Total">${money(order.total)}</td>
-            <td data-label="Statut">${statusLabel(order.status)}</td>
+            <td data-label="Statut">${escapeHTML(order.label)}</td>
           </tr>
         `).join("")}
       </tbody>
     </table>`;
+}
+
+/* Statistiques avancées : réservées à l'abonnement BUSINESS actif. Appelée avec la réponse de get_my_subscription. */
+function renderBusinessStats(sub) {
+  const grid = document.querySelector("#page-dashboard .stats-grid");
+  if (!grid) return;
+  let box = document.getElementById("bizStats");
+  if (!box) { box = document.createElement("div"); box.id = "bizStats"; box.className = "panel"; grid.after(box); }
+  const active = sub && sub.status === "active" && /business/i.test(sub.plan_name || "");
+  if (!active) {
+    box.innerHTML = '<div class="panel-heading"><h2>📈 Statistiques avancées</h2><span>Formule Business</span></div><p class="small-note">Comparez vos ventes sur 30 jours, voyez les produits regardés mais peu achetés et les villes de vos clients. Disponible avec la formule Business.</p>';
+    return;
+  }
+
+  const now = Date.now(), month = 30 * DAY_MS;
+  const all = dashboardOrders();
+  const period = (from, to) => all.filter(o => o.createdAt > from && o.createdAt <= to);
+  const sales = list => list.filter(o => o.status === "completed");
+  const sum = list => list.reduce((t, o) => t + Number(o.total || 0), 0);
+  const current = period(now - month, now), previous = period(now - 2 * month, now - month);
+  const done = sales(current), revenue = sum(done), before = sum(sales(previous));
+  const trend = before ? Math.round((revenue - before) / before * 100) : null;
+  const dropped = current.filter(o => o.status === "cancelled").length;
+
+  const sold = {};
+  current.filter(o => o.status !== "cancelled").flatMap(o => o.lines).forEach(l => { sold[l.id] = (sold[l.id] || 0) + l.quantity; });
+  const watched = data.products.map(p => ({ name: p.name, views: cloudStats.views[p.id] || 0, sold: sold[p.id] || 0 }))
+    .filter(p => p.views > 0).sort((a, b) => (a.sold / a.views) - (b.sold / b.views) || b.views - a.views).slice(0, 3);
+
+  const cities = {};
+  cloudOrders.filter(o => !["rejected", "cancelled"].includes(o.status) && Date.parse(o.created_at) > now - month && o.customer_city)
+    .forEach(o => { const k = o.customer_city.trim().toLowerCase(); (cities[k] = cities[k] || { name: o.customer_city.trim(), n: 0 }).n += 1; });
+  const topCities = Object.values(cities).sort((a, b) => b.n - a.n).slice(0, 3);
+
+  const row = (label, value) => `<div class="list-row"><div><strong>${label}</strong></div><strong>${value}</strong></div>`;
+  box.innerHTML = '<div class="panel-heading"><h2>📈 Statistiques avancées</h2><span>30 derniers jours</span></div>'
+    + row("Ventes", money(revenue) + (trend === null ? "" : " (" + (trend >= 0 ? "+" : "") + trend + " %)"))
+    + row("Panier moyen", money(done.length ? Math.round(revenue / done.length) : 0))
+    + row("Commandes reçues", current.length)
+    + row("Commandes refusées ou annulées", dropped)
+    + row("Vues de vos produits", cloudStats.viewsTotal)
+    + (watched.length ? '<p class="small-note" style="margin-top:12px">Produits regardés mais peu achetés (vérifiez la photo et le prix) :</p>'
+        + watched.map(p => row(escapeHTML(p.name), p.views + " vue(s), " + p.sold + " vendu(s)")).join("") : "")
+    + (topCities.length ? '<p class="small-note" style="margin-top:12px">Villes de vos clients :</p>'
+        + topCities.map(c => row(escapeHTML(c.name), c.n + " commande(s)")).join("") : "");
 }
 
 function renderBackupReminder() {
@@ -2294,7 +2371,7 @@ function renderSalesChart() {
   }
 
   const totals = days.map(day =>
-    data.orders
+    dashboardOrders()
       .filter(order => order.status === "completed" &&
         new Date(order.createdAt).toDateString() === day.toDateString())
       .reduce((sum, order) => sum + Number(order.total || 0), 0)
@@ -2349,11 +2426,10 @@ function renderTopProducts() {
   if (!box) return;
 
   const totals = {};
-  data.orders.filter(order => order.status !== "cancelled").forEach(order => {
-    const key = order.productId || order.productName;
-    if (!totals[key]) totals[key] = { name: order.productName, quantity: 0, amount: 0 };
-    totals[key].quantity += order.quantity;
-    totals[key].amount += order.quantity * order.unitPrice;
+  dashboardOrders().filter(order => order.status !== "cancelled").flatMap(order => order.lines).forEach(line => {
+    if (!totals[line.id]) totals[line.id] = { name: line.name, quantity: 0, amount: 0 };
+    totals[line.id].quantity += line.quantity;
+    totals[line.id].amount += line.quantity * line.unitPrice;
   });
 
   const top = Object.values(totals).sort((a, b) => b.quantity - a.quantity).slice(0, 5);
@@ -5943,6 +6019,7 @@ async function loadCommissionPanel(force) {
 }
 
 function renderCloudSections() {
+  renderDashboard();
   loadCommissionPanel();
   window.VendoraAbo?.refresh();
   window.VendoraGrades?.refresh();
@@ -6522,6 +6599,40 @@ function bzCommonPayments(groups) {
   return common || [];
 }
 
+/* Adresses de livraison gardées sur le téléphone de l'acheteur (3 au maximum). */
+const BZ_ADDR_KEY = "vendora_bz_addresses";
+const BZ_ADDR_FIELDS = ["city", "commune", "quartier", "address", "landmark", "instructions"];
+
+function bzFullAddress(b) {
+  return [
+    [b.commune, b.quartier, b.address].filter(Boolean).join(", "),
+    b.landmark ? "Repère : " + b.landmark : "",
+    b.instructions ? "Livreur : " + b.instructions : ""
+  ].filter(Boolean).join(". ");
+}
+
+function bzSaveAddress(b) {
+  const one = {};
+  BZ_ADDR_FIELDS.forEach(k => { one[k] = b[k] || ""; });
+  const key = a => [a.city, a.commune, a.quartier, a.address].join("|").toLowerCase();
+  const list = [one].concat((bzRead(BZ_ADDR_KEY, []) || []).filter(a => key(a) !== key(one)));
+  bzWrite(BZ_ADDR_KEY, list.slice(0, 3));
+}
+
+function bzSavedSelect() {
+  const list = bzRead(BZ_ADDR_KEY, []) || [];
+  if (list.length < 2) return "";
+  return `<label>Mes adresses enregistrées<select name="saved">${list.map((a, i) =>
+    `<option value="${i}">${escapeHTML([a.quartier, a.commune, a.city, a.address].filter(Boolean).join(", "))}</option>`).join("")}</select></label>`;
+}
+
+document.addEventListener("change", event => {
+  const select = event.target;
+  if (!select || select.name !== "saved" || !select.form || select.form.id !== "bzCheckoutForm") return;
+  const chosen = (bzRead(BZ_ADDR_KEY, []) || [])[Number(select.value)];
+  if (chosen) BZ_ADDR_FIELDS.forEach(k => { select.form.elements[k].value = chosen[k] || ""; });
+});
+
 function bzCheckoutView() {
   const groups = bzCartGroups();
   if (!groups.length) return bzCartView();
@@ -6536,8 +6647,14 @@ function bzCheckoutView() {
     <form id="bzCheckoutForm" novalidate>
       <label>Nom complet<input name="name" autocomplete="name" maxlength="80" value="${escapeHTML(p.name || "")}" required></label>
       <label>Téléphone WhatsApp<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07 00 00 00 00" value="${escapeHTML(p.phone || "")}" required></label>
-      <label>Ville / commune<input name="city" autocomplete="address-level2" maxlength="60" value="${escapeHTML(p.city || "")}" required></label>
-      <label>Adresse de livraison<textarea name="address" rows="2" maxlength="300" placeholder="Quartier, rue, repère…" required>${escapeHTML(p.address || "")}</textarea></label>
+      <label>Email (facultatif, pour suivre votre commande)<input name="email" type="email" autocomplete="email" maxlength="120" value="${escapeHTML(p.email || "")}"></label>
+      ${bzSavedSelect()}
+      <label>Ville<input name="city" autocomplete="address-level2" maxlength="60" placeholder="Abidjan" value="${escapeHTML(p.city || "")}" required></label>
+      <label>Commune (facultatif)<input name="commune" maxlength="30" placeholder="Cocody, Yopougon…" value="${escapeHTML(p.commune || "")}"></label>
+      <label>Quartier<input name="quartier" maxlength="30" placeholder="Angré, Niangon…" value="${escapeHTML(p.quartier || "")}" required></label>
+      <label>Rue, immeuble, porte (facultatif)<input name="address" maxlength="100" value="${escapeHTML(p.address || "")}"></label>
+      <label>Point de repère<input name="landmark" maxlength="50" placeholder="Près de la pharmacie…" value="${escapeHTML(p.landmark || "")}"></label>
+      <label>Instructions pour le livreur (facultatif)<input name="instructions" maxlength="50" placeholder="Appeler en arrivant" value="${escapeHTML(p.instructions || "")}"></label>
       <label>Note pour le vendeur (facultatif)<input name="note" maxlength="300" value=""></label>
       <fieldset>
         <legend>Mode de paiement</legend>
@@ -6763,6 +6880,10 @@ async function bzSubmitCheckout(form) {
     address: String(fd.get("address") || "").trim(),
     note: String(fd.get("note") || "").trim()
   };
+  const place = {};
+  BZ_ADDR_FIELDS.forEach(k => { place[k] = String(fd.get(k) || "").trim(); });
+  buyer.address = bzFullAddress(place);
+  const email = String(fd.get("email") || "").trim();
   const method = String(fd.get("method") || "");
   const digits = buyer.phone.replace(/\D/g, "");
 
@@ -6771,12 +6892,15 @@ async function bzSubmitCheckout(form) {
   else if (buyer.name.length < 2) problem = "Saisissez votre nom.";
   else if (digits.length < 8 || digits.length > 15) problem = "Numéro de téléphone invalide.";
   else if (buyer.city.length < 2) problem = "Saisissez votre ville.";
-  else if (buyer.address.length < 3) problem = "Saisissez votre adresse de livraison.";
+  else if (place.quartier.length < 2) problem = "Saisissez votre quartier.";
+  else if (buyer.address.length > 300) problem = "Adresse trop longue : raccourcissez-la.";
+  else if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) problem = "Adresse email invalide (ou laissez la case vide).";
   else if (!method) problem = "Choisissez un mode de paiement.";
-  if (problem) { bz.checkoutError = problem; bz.profile = { ...buyer, method }; bzRender(); return; }
+  if (problem) { bz.checkoutError = problem; bz.profile = { ...buyer, ...place, email, method }; bzRender(); return; }
 
-  bz.profile = { name: buyer.name, phone: buyer.phone, city: buyer.city, address: buyer.address, method };
+  bz.profile = { name: buyer.name, phone: buyer.phone, ...place, email, method };
   bzWrite(BZ_PROFILE_KEY, bz.profile);
+  bzSaveAddress(place);
 
   const items = bzCartLines().map(l => ({ product_id: l.product.id, variant_id: l.variant ? l.variant.id : null, quantity: l.qty }));
   const signature = JSON.stringify([items, buyer, method]);
@@ -6794,6 +6918,10 @@ async function bzSubmitCheckout(form) {
       p_buyer: buyer, p_items: items, p_payment_method: method, p_idempotency_key: idem.key
     });
     if (error) throw error;
+    if (email) (result.orders || []).forEach(o => {
+      /* Sans attendre : un problème d'email ne doit pas gêner la commande déjà enregistrée. */
+      Promise.resolve(sb.rpc("set_order_email", { p_token: o.token, p_email: email })).catch(() => {});
+    });
 
     const mine = bzRead(BZ_ORDERS_KEY, []);
     (result.orders || []).forEach(o => mine.unshift({ number: o.order_number, token: o.token, store: o.store_name, at: Date.now() }));
@@ -7192,7 +7320,7 @@ const LEGAL_PAGES = {
     title: "Politique de confidentialité",
     sections: [
       ["Qui est responsable ?", () => "VENDORA AI. Entreprise : " + legalValue(LEGAL_INFO.entreprise) + "."],
-      ["Quelles données collectons-nous ?", () => "Pour passer une commande : votre nom, votre numéro de téléphone (WhatsApp), votre ville, votre adresse de livraison et une note facultative. Pour les vendeurs : nom, e-mail et informations de la boutique. Techniquement : votre adresse IP est transmise par l'hébergeur et sert à limiter les abus (compteurs par heure)."],
+      ["Quelles données collectons-nous ?", () => "Pour passer une commande : votre nom, votre numéro de téléphone (WhatsApp), votre ville, votre adresse de livraison, une note facultative et, si vous le souhaitez, votre e-mail pour les messages sur votre commande (envoyés par notre prestataire Brevo). Pour les vendeurs : nom, e-mail et informations de la boutique. Techniquement : votre adresse IP est transmise par l'hébergeur et sert à limiter les abus (compteurs par heure)."],
       ["Pourquoi ?", () => "Pour traiter et livrer votre commande, permettre au vendeur de vous contacter, vous laisser suivre votre commande, limiter les fausses commandes et compter les vues de produits de façon anonyme."],
       ["Qui voit vos données ?", () => "Le vendeur concerné par chaque commande, et lui seul. Notre prestataire technique (Supabase) les héberge. Nous ne vendons pas vos données. Aucun message publicitaire ne vous est envoyé sans votre accord."],
       ["Combien de temps ?", () => "La durée de conservation sera précisée avant le lancement. En attendant, vous pouvez demander la suppression de vos données."],
