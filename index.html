@@ -1391,15 +1391,16 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
               <label for="storeDeliveryInfo">Délais et zones de livraison</label>
               <textarea id="storeDeliveryInfo" rows="2" placeholder="Ex. : Abidjan, livraison sous 24 h"></textarea>
             </div>
-            <div class="store-section-title">Paiements acceptés</div>
+            <div class="store-section-title">Paiement à la réception</div>
+            <p class="helper-text" style="margin-bottom:8px">Cochez ce que vous (ou votre livreur) acceptez quand le client reçoit son colis. L'argent va directement à vous.</p>
             <div class="pay-options">
-              <label class="pay-option"><input type="checkbox" name="storePayment" value="cash_on_delivery"> Paiement à la livraison</label>
-              <label class="pay-option"><input type="checkbox" name="storePayment" value="orange_money" disabled> Orange Money <em style="font-size:.8em;opacity:.7">(bientôt disponible)</em></label>
-              <label class="pay-option"><input type="checkbox" name="storePayment" value="mtn_momo" disabled> MTN Mobile Money <em style="font-size:.8em;opacity:.7">(bientôt disponible)</em></label>
-              <label class="pay-option"><input type="checkbox" name="storePayment" value="wave" disabled> Wave <em style="font-size:.8em;opacity:.7">(bientôt disponible)</em></label>
-              <label class="pay-option"><input type="checkbox" name="storePayment" value="moov_money" disabled> Moov Money <em style="font-size:.8em;opacity:.7">(bientôt disponible)</em></label>
+              <label class="pay-option"><input type="checkbox" name="deliveryMethod" value="cash" checked> Espèces</label>
+              <label class="pay-option"><input type="checkbox" name="deliveryMethod" value="wave"> Wave</label>
+              <label class="pay-option"><input type="checkbox" name="deliveryMethod" value="orange_money"> Orange Money</label>
+              <label class="pay-option"><input type="checkbox" name="deliveryMethod" value="mtn_momo"> MTN MoMo</label>
+              <label class="pay-option"><input type="checkbox" name="deliveryMethod" value="moov_money"> Moov Money</label>
             </div>
-            <small class="helper-text" style="margin-bottom:12px">Les paiements Mobile Money sont confirmés manuellement par vous, après vérification sur votre téléphone. Cochez seulement ceux que vous acceptez.</small>
+            <small class="helper-text" style="margin-bottom:12px">Pour un paiement Mobile Money, vérifiez l'argent dans votre propre application avant de laisser le colis. Une capture d'écran peut être fausse.</small>
             <button class="btn btn-primary" onclick="saveStore()">Enregistrer ma boutique</button>
           </div>
         </div>
@@ -3534,6 +3535,11 @@ function updateStorePreview() {
     if (input.value === "cash_on_delivery" && !ELECTRONIC_PAYMENTS_ENABLED) { input.checked = true; input.disabled = true; }
   });
 
+  const means = Array.isArray(store.deliveryMethods) && store.deliveryMethods.length ? store.deliveryMethods : ["cash"];
+  document.querySelectorAll('input[name="deliveryMethod"]').forEach(input => {
+    if (document.activeElement !== input) input.checked = means.includes(input.value);
+  });
+
   setText("storeBannerName", store.name || "Ma boutique");
   setText("storeBannerDescription", store.description || "Bienvenue dans notre boutique.");
   setText("sidebarName", store.name || "Ma boutique");
@@ -3566,8 +3572,14 @@ async function saveStore() {
     return;
   }
 
+  const means = Array.from(document.querySelectorAll('input[name="deliveryMethod"]:checked')).map(input => input.value);
+  if (!means.length) {
+    showToast("Cochez au moins un moyen de paiement à la réception.", "error");
+    return;
+  }
+
   try {
-    const { data: row, error } = await sb.from("stores").update({
+    const changes = {
       name,
       description: document.getElementById("storeDescription").value.trim() || null,
       phone: document.getElementById("storePhone").value.trim() || null,
@@ -3577,11 +3589,19 @@ async function saveStore() {
       delivery_info: document.getElementById("storeDeliveryInfo").value.trim() || null,
       accepted_payments: payments,
       updated_at: new Date().toISOString()
-    }).eq("id", cloudStore.id).select().single();
+    };
+    const write = fields => sb.from("stores").update(fields).eq("id", cloudStore.id).select().single();
+    let { data: row, error } = await write({ ...changes, delivery_payment_methods: means });
+    let meansMissing = false;
+    if (error && /delivery_payment_methods/.test(String(error.message || ""))) {
+      meansMissing = true;                       // mise à jour Supabase 018 pas encore faite
+      ({ data: row, error } = await write(changes));
+    }
     if (error) throw error;
     cloudStore = row;
     applyCloudStore(row);
-    showToast("Informations de la boutique enregistrées.");
+    if (meansMissing) showToast("Boutique enregistrée, mais pas les moyens de paiement : la mise à jour Supabase 018 manque.", "error");
+    else showToast("Informations de la boutique enregistrées.");
   } catch (error) {
     console.error("Enregistrement de la boutique impossible :", error);
     showToast(cloudErrorMessage(error), "error");
@@ -4835,7 +4855,8 @@ function applyCloudStore(row) {
     deliveryFee: Math.max(0, toNumber(row.delivery_fee)),
     freeDeliveryAbove: row.free_delivery_above == null ? "" : toNumber(row.free_delivery_above),
     deliveryInfo: row.delivery_info || "",
-    acceptedPayments: Array.isArray(row.accepted_payments) && row.accepted_payments.length ? row.accepted_payments : ["cash_on_delivery"]
+    acceptedPayments: Array.isArray(row.accepted_payments) && row.accepted_payments.length ? row.accepted_payments : ["cash_on_delivery"],
+    deliveryMethods: Array.isArray(row.delivery_payment_methods) && row.delivery_payment_methods.length ? row.delivery_payment_methods : ["cash"]
   };
   saveData();
   updateStorePreview();
@@ -5993,7 +6014,7 @@ async function loadCommissionPanel(force) {
     "Commissions dues : <b>" + f(data.accrued) + "</b> (" + Number(data.orders) + " commande(s))",
     "Déjà reversé : <b>" + f(data.paid) + "</b>",
     "Reste à reverser : <b>" + f(data.balance) + "</b>",
-    "Le paiement client se fait en espèces à la livraison : vous encaissez, puis vous reversez la commission à VENDORA. Les versements sont enregistrés à la main par VENDORA, rien n'est prélevé automatiquement."
+    "Le client vous paie à la réception (espèces ou Mobile Money) : vous encaissez, puis vous reversez la commission à VENDORA. Les versements sont enregistrés à la main par VENDORA, rien n'est prélevé automatiquement."
   ];
   box.innerHTML = lines.map(l => "<div style=\"margin:4px 0\">" + l + "</div>").join("");
   await renderCommissionPay(box);
@@ -6184,11 +6205,15 @@ async function bzLoadCatalog() {
       const full = await read(columns + ",images");
       return full.error ? read(columns) : full;
     };
+    const readStores = async () => {
+      const read = cols => sb.from("stores").select(cols).eq("status", "active");
+      const columns = "id,name,slug,description,logo_url,city,phone,delivery_fee,free_delivery_above,delivery_info,accepted_payments";
+      const full = await read(columns + ",delivery_payment_methods");
+      return full.error ? read(columns) : full;
+    };
     const [pr, st] = await Promise.all([
       catalog(),
-      sb.from("stores")
-        .select("id,name,slug,description,logo_url,city,phone,delivery_fee,free_delivery_above,delivery_info,accepted_payments")
-        .eq("status", "active")
+      readStores()
     ]);
     if (pr.error) throw pr.error;
     if (st.error) throw st.error;
@@ -6567,7 +6592,6 @@ function bzStoreView(slug) {
   const store = Object.values(bz.stores).find(s => s.slug === slug);
   if (!store) return '<p class="bz-empty">Boutique introuvable.</p><button class="bz-btn" data-bz="home">Retour à la marketplace</button>';
   const list = bzFilteredProducts(store.id);
-  const payments = (store.accepted_payments || []).map(p => BZ_PAY_METHOD[p]).filter(Boolean).join(", ");
   return `
     <button type="button" class="bz-back" data-bz="home">‹ Marketplace</button>
     <section class="bz-store-head">
@@ -6579,7 +6603,7 @@ function bzStoreView(slug) {
       ${store.city ? `<p>📍 ${escapeHTML(store.city)}</p>` : ""}
       ${store.description ? `<p>${escapeHTML(store.description)}</p>` : ""}
       <p class="bz-meta">Livraison : ${money(store.delivery_fee)}${store.free_delivery_above != null ? " (offerte dès " + money(store.free_delivery_above) + ")" : ""}${store.delivery_info ? " · " + escapeHTML(store.delivery_info) : ""}</p>
-      ${payments ? `<p class="bz-meta">Paiements : ${escapeHTML(payments)}</p>` : ""}
+      <p class="bz-meta">💵 À la réception : ${escapeHTML(deliveryMeans(store))}</p>
       <div class="bz-row">
         <button type="button" class="bz-btn" data-bz="contact" data-v="${escapeHTML(store.id)}">💬 Contacter la boutique</button>
         <button type="button" class="bz-btn" data-bz="share-store" data-v="${escapeHTML(store.slug)}">📤 Partager</button>
@@ -6680,6 +6704,12 @@ function bzCartView() {
 
 // Paiements électroniques : désactivés tant qu'aucun prestataire gratuit/autorisé n'est branché. Aucun paiement n'est simulé.
 const ELECTRONIC_PAYMENTS_ENABLED = false;
+// Ce que le client peut remettre à la réception (information affichée, VENDORA n'encaisse rien).
+const DELIVERY_METHODS = { cash: "Espèces", wave: "Wave", orange_money: "Orange Money", mtn_momo: "MTN MoMo", moov_money: "Moov Money" };
+function deliveryMeans(store) {
+  const list = ((store && store.delivery_payment_methods) || []).map(m => DELIVERY_METHODS[m]).filter(Boolean);
+  return list.length ? list.join(", ") : DELIVERY_METHODS.cash;
+}
 function bzCommonPayments(groups) {
   if (!ELECTRONIC_PAYMENTS_ENABLED) return groups.length ? ["cash_on_delivery"] : [];
   let common = null;
@@ -6751,7 +6781,9 @@ function bzCheckoutView() {
         <legend>Mode de paiement</legend>
         ${methods.length ? methods.map(m => `<label class="bz-radio"><input type="radio" name="method" value="${m}" ${m === method ? "checked" : ""}> ${escapeHTML(BZ_PAY_METHOD[m] || m)}</label>`).join("")
           : '<p class="bz-alert">Les boutiques de votre panier n\'acceptent aucun mode de paiement en commun. Commandez-les séparément.</p>'}
-        <p class="bz-meta">${ELECTRONIC_PAYMENTS_ENABLED ? "Le paiement Mobile Money est confirmé par le vendeur après réception : votre commande n'est jamais marquée « payée » automatiquement." : "Vous payez en espèces au livreur, à la réception de votre commande. Les paiements Mobile Money arriveront plus tard."}</p>
+        <p class="bz-meta">${ELECTRONIC_PAYMENTS_ENABLED ? "Le paiement Mobile Money est confirmé par le vendeur après réception : votre commande n'est jamais marquée « payée » automatiquement." : "Vous payez à la réception, directement au vendeur ou à son livreur."}</p>
+        ${groups.map(g => `<p class="bz-meta"><b>${escapeHTML((g.store && g.store.name) || "Boutique")}</b> accepte : ${escapeHTML(deliveryMeans(g.store))}</p>`).join("")}
+        <p class="bz-meta">⚠️ Ne payez qu'après avoir reçu et vérifié votre colis.</p>
       </fieldset>
       <div class="bz-total"><span>Total</span><b>${money(grand)}</b></div>
       <p class="bz-meta">En confirmant, vous acceptez les <a href="#m/legal/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#m/legal/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>. Vos coordonnées sont transmises uniquement aux vendeurs concernés.</p>
@@ -6770,7 +6802,7 @@ function bzDoneView(result) {
         <div class="bz-group">
           <h3>${escapeHTML(o.order_number)}</h3>
           <p>${escapeHTML(o.store_name || "")} · <b>${money(o.total)}</b></p>
-          <p class="bz-meta">${escapeHTML(BZ_PAY_METHOD[o.payment_method] || "")}</p>
+          <p class="bz-meta">${escapeHTML(BZ_PAY_METHOD[o.payment_method] || "")} : ${escapeHTML(deliveryMeans(Object.values(bz.stores).find(s => s.name === o.store_name)))}</p>
           <div class="bz-row">
             <a class="bz-btn primary" href="#m/suivi/${escapeHTML(o.order_number)}/${escapeHTML(o.token)}" data-bz="track" data-n="${escapeHTML(o.order_number)}" data-t="${escapeHTML(o.token)}">Suivre ma commande</a>
             ${o.store_phone ? `<button type="button" class="bz-btn" data-bz="wa-order" data-phone="${escapeHTML(o.store_phone)}" data-n="${escapeHTML(o.order_number)}">💬 Contacter le vendeur</button>` : ""}
@@ -7424,7 +7456,7 @@ const LEGAL_PAGES = {
     sections: [
       ["Rôle de VENDORA AI", () => "VENDORA AI met en relation des vendeurs et des acheteurs. Le contrat de vente est conclu entre l'acheteur et le vendeur. Chaque vendeur est responsable de ses produits, de ses prix, de son stock et de sa livraison."],
       ["Commande", () => "Les prix sont en FCFA et vérifiés au moment de la commande. Un panier avec plusieurs boutiques crée une commande distincte par boutique. Le vendeur peut confirmer ou refuser une commande. Les frais de livraison sont fixés par chaque boutique."],
-      ["Paiement", () => "Paiement à la livraison ou par Mobile Money. Un paiement Mobile Money est confirmé par le vendeur après réception de l'argent. VENDORA AI ne prélève aucun paiement lui-même pour le moment."],
+      ["Paiement", () => "L'acheteur paie à la réception de sa commande, directement au vendeur ou à son livreur, par les moyens indiqués par la boutique (espèces, Mobile Money). Le vendeur vérifie et confirme le paiement. VENDORA AI n'encaisse pas cet argent."],
       ["Livraison et réception", () => "L'état de la commande est visible sur la page de suivi. Une commande n'est terminée qu'après confirmation de livraison par le vendeur, puis réception confirmée."],
       ["Annulation", () => "L'acheteur peut annuler tant que la commande est au statut « reçue » (avant le traitement par le vendeur). Ensuite, il doit contacter le vendeur."],
       ["Comptes vendeurs", () => "Le vendeur fournit des informations exactes et ne vend que des produits licites. Un compte peut être suspendu en cas d'abus."],

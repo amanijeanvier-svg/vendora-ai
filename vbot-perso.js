@@ -39,7 +39,7 @@
   const POSES = ["walk", "wave", "jump", "spin", "dance", "sleep", "party", "worry", "look", "held"];
   const CONTROLS = "button,a[href],input,select,textarea,[role=button],[data-bz]";
   const REST = 10000; // sans action pendant ce temps, il est « fatigué » et rentre dans sa niche
-  let dock, pose = "", poseTimer = 0, restTimer = 0, liveTimer = 0, followTimer = 0, x = 0, y = 0, dragging = false, lastFollow = 0;
+  let pinned = false, dock, pose = "", poseTimer = 0, restTimer = 0, liveTimer = 0, followTimer = 0, x = 0, y = 0, dragging = false, lastFollow = 0;
 
   function act(name, ms) {
     if (!dock) return;
@@ -57,6 +57,30 @@
     dock.style.transition = ms ? "transform " + ms + "ms linear" : "none";
     dock.style.transform = "translate(" + nx + "px," + ny + "px)";
     x = nx; y = ny;
+    bubble();
+  }
+  /* La bulle de BD : posée au-dessus de lui (ou dessous s'il est tout en haut), la pointe vers sa tête. */
+  function bubble() {
+    const panel = document.getElementById("vbot-panel");
+    if (!dock || !panel || panel.hidden) return;
+    const home = homeRect(), w = panel.offsetWidth, h = panel.offsetHeight;
+    const left = home.left + x, top = home.top + y, mid = left + home.width / 2;
+    const px = Math.max(8, Math.min(innerWidth - w - 8, mid - w / 2));
+    const below = top - h - 14 < 8 && top + home.height + h + 14 < innerHeight;
+    const py = below ? top + home.height + 14 : Math.max(8, top - h - 14);
+    panel.classList.toggle("is-below", below);
+    panel.style.left = px + "px"; panel.style.top = py + "px";
+    panel.style.setProperty("--tail", Math.max(22, Math.min(w - 22, mid - px)) + "px");
+  }
+  /* Quand il parle, il sort et revient à sa place, sauf si on l'a posé ailleurs avec le doigt. */
+  function speak() {
+    if (!dock || dragging) return;
+    clearTimeout(followTimer); leaveBox();
+    dock.classList.remove("is-away");
+    if (!pinned) place(0, 0, 0);
+    act("wave", 1400);
+    bubble();
+    requestAnimationFrame(bubble);
   }
   function homeRect() {
     const t = dock.style.transform, tr = dock.style.transition;
@@ -67,11 +91,11 @@
   }
   const visible = e => { const r = e.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && getComputedStyle(e).visibility !== "hidden" ? r : null; };
   function obstacles() {
-    return [...document.querySelectorAll(CONTROLS + ",#vbot-panel:not([hidden]),.vbot-highlight,.toast.show")]
-      .filter(e => e !== dock && (e.id === "vbot-panel" || !e.closest("#vbot-root")))
+    return [...document.querySelectorAll(CONTROLS + ",.vbot-highlight,.toast.show")]
+      .filter(e => e !== dock && !e.closest("#vbot-root"))
       .map(e => ({ e, r: visible(e) }))
       /* Les grandes cartes peuvent être frôlées ; les petits boutons jamais couverts. */
-      .filter(o => o.r && (o.e.id === "vbot-panel" || o.r.width * o.r.height < 40000))
+      .filter(o => o.r && o.r.width * o.r.height < 40000)
       .map(o => o.r);
   }
   /* Une place libre à côté de l'endroit où se passe l'action, sans rien cacher. */
@@ -132,7 +156,7 @@
   function follow(element, delay, passive) {
     clearTimeout(followTimer);
     followTimer = setTimeout(() => {
-      if (!dock || dragging) return;
+      if (!dock || dragging || window.VBot?.isOpen()) return;
       const typing = document.activeElement && document.activeElement.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea");
       dock.classList.toggle("is-away", !!typing);
       if (typing || (passive && dock.classList.contains("is-boxed"))) return;
@@ -179,9 +203,15 @@
       else if (m === "proud") act("party", 3500);
       if (!dragging) { leaveBox(); rest(); }
       else act("wave", 1800);
+      bubble();
     }).observe(document.getElementById("vbot-message"), { childList: true });
     wrap("highlight", target => { const el = typeof target === "string" ? document.querySelector(target) : target; follow(el, 500); });
     wrap("close", () => { act("wave", 1200); rest(); });
+    wrap("minimize", () => rest());
+    let shown = false;
+    new MutationObserver(() => { const open = !panel.hidden; if (open && !shown) speak(); shown = open; }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+    new MutationObserver(bubble).observe(panel.querySelector(".vbot-body"), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+    if (!panel.hidden) { shown = true; speak(); }
 
     /* On peut le prendre avec le doigt : il gigote, et reste où on le pose. */
     let sx = 0, sy = 0, fx = 0, fy = 0, moved = false;
@@ -194,7 +224,7 @@
       const h = homeRect();
       place(Math.max(4 - h.left, Math.min(innerWidth - h.right - 4, fx + dx)), Math.max(4 - h.top, Math.min(innerHeight - h.bottom - 4, fy + dy)), 0);
     });
-    const up = () => { if (!dragging) return; dragging = false; if (moved) act("jump", 900); else act("wave", 1400); rest(); };
+    const up = () => { if (!dragging) return; dragging = false; if (moved) { pinned = true; act("jump", 900); bubble(); } else act("wave", 1400); rest(); };
     dock.addEventListener("pointerup", up); dock.addEventListener("pointercancel", up);
     dock.addEventListener("click", e => { if (moved) { e.stopImmediatePropagation(); moved = false; } }, true);
 
@@ -206,14 +236,14 @@
     }, true);
     document.addEventListener("focusin", e => {
       /* Pendant la saisie il s'écarte tout de suite. */
-      if (e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea") && !e.target.closest("#vbot-root")) dock.classList.add("is-away");
+      if (e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea") && !e.target.closest("#vbot-root") && !window.VBot?.isOpen()) dock.classList.add("is-away");
       follow(null, 50, true);
     });
     document.addEventListener("focusout", () => follow(null, 250, true));
     /* Quand la page bouge ou change de taille, il vérifie qu'il ne cache rien. */
     const recheck = () => { if (!dock.classList.contains("is-boxed") && (x || y)) follow(null, 450, true); };
     addEventListener("scroll", recheck, { passive: true, capture: true });
-    addEventListener("resize", () => { place(0, 0, 0); follow(null, 300, true); });
+    addEventListener("resize", () => { pinned = false; place(0, 0, 0); follow(null, 300, true); });
     addEventListener("hashchange", () => follow(null, 500, true));
     niche = document.createElement("button");
     niche.type = "button"; niche.id = "vbot-niche"; niche.setAttribute("aria-label", "La niche de V-BOT : l'appeler");

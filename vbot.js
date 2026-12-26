@@ -3,7 +3,7 @@
   "use strict";
   if (window.VBot) return;
 
-  const state = { open: false, mood: "happy", timer: null, guide: null };
+  const state = { open: false, mood: "happy", timer: null, guide: null, kept: false, restored: false };
   const messages = {
     first_order: ["happy", "Une nouvelle commande vient d'arriver ! Va voir tes commandes."],
     first_sale: ["proud", "Bravo ! Une vente vient d'être enregistrée. Continue comme ça !"],
@@ -48,8 +48,9 @@
     root.append(dock, panel);
     document.body.append(root);
 
-    dock.addEventListener("click", () => setOpen(!state.open));
-    close.addEventListener("click", () => setOpen(false));
+    /* Un toucher sur le robot ou sur × range la bulle sans rien perdre : il la retrouve en le retouchant. */
+    dock.addEventListener("click", () => { if (state.open) minimize(); else setOpen(true); });
+    close.addEventListener("click", minimize);
     later.addEventListener("click", () => setOpen(false));
     guide.addEventListener("click", () => {
       setOpen(false);
@@ -59,13 +60,23 @@
   }
   function setOpen(value) {
     ensureUI();
+    state.restored = !!value && state.kept;
     state.open = !!value;
+    state.kept = false;
+    document.getElementById("vbot-root")?.classList.remove("vbot-kept");
     const panel = document.getElementById("vbot-panel");
     const dock = document.getElementById("vbot-dock");
     panel.hidden = !state.open;
     dock.setAttribute("aria-expanded", String(state.open));
     dock.classList.toggle("is-open", state.open);
-    if (state.open) document.getElementById("vbot-message")?.focus?.();
+    if (state.open) document.getElementById("vbot-message")?.focus?.({ preventScroll: true });
+  }
+  /* La bulle s'efface, mais le message et ses boutons restent. */
+  function minimize() {
+    if (!state.open) return;
+    setOpen(false);
+    state.kept = true;
+    document.getElementById("vbot-root")?.classList.add("vbot-kept");
   }
   function say(message, mood="happy", options={}) {
     ensureUI();
@@ -111,7 +122,7 @@
   }
   function moveTo(selector) { return highlight(selector); }
 
-  window.VBot = {say, notify, mood, hide, celebrate, moveTo, highlight, clearHighlight, open:()=>setOpen(true), close:()=>setOpen(false), isOpen:()=>state.open};
+  window.VBot = {say, notify, mood, hide, celebrate, moveTo, highlight, clearHighlight, open:()=>setOpen(true), close:()=>setOpen(false), isOpen:()=>state.open, minimize, isKept:()=>state.kept, wasRestored:()=>state.restored};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ensureUI, {once:true});
   else ensureUI();
 })();

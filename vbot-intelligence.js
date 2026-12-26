@@ -120,6 +120,12 @@
     state.message = $("#vbot-message")?.textContent || "";
     const host = $("#vbot-brain-actions");
     if (host) actions.forEach(a => host.append(button(a.label, a.run, a.primary ? "primary" : "secondary")));
+    $("#vbot-brain-form")?.setAttribute("hidden", "");
+    /* Une simple phrase, sans choix à faire, s'efface seule. */
+    if (!actions.length && !state.tour) {
+      const seq = state.seq;
+      later(() => { if (seq === state.seq && window.VBot.isOpen() && !typing() && $("#vbot-message")?.textContent === state.message) window.VBot.minimize(); }, 6000 + String(message).length * 40);
+    }
   }
   function navigateSeller(page) {
     if (!PAGE_LABELS[page] || !$("#page-" + page)) return false;
@@ -148,23 +154,43 @@
   }
   function focusTarget(selector) {
     const el = typeof selector === "string" ? $(selector) : selector; if (!el) return false;
-    el.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    el.scrollIntoView?.({ behavior: "smooth", block: "start" });
     el.classList.add("vbot-highlight");
     /* Ne pas effacer le repère de la visite guidée, qui peut viser le même élément. */
     later(() => { if (!state.tour) el.classList.remove("vbot-highlight"); }, 5000);
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) el.focus({ preventScroll: true });
     return true;
   }
+  /* Conduit d'abord, puis une phrase courte : la page reste visible. */
+  function go(page, selector, message, actions = []) {
+    navigateSeller(page);
+    if (selector) later(() => focusTarget(selector), 180);
+    show(message, actions);
+  }
+  function viewStore() {
+    const slug = typeof cloudStore !== "undefined" && cloudStore && cloudStore.slug;
+    if (!slug || typeof window.bzGo !== "function") return go("store", "#storeName", "Complète et enregistre ta boutique pour pouvoir la visiter.");
+    window.VBot.close();
+    window.bzGo("#m/boutique/" + encodeURIComponent(slug));
+  }
+  function openProductForm() {
+    navigateSeller("products");
+    if (typeof window.openProductModal !== "function") return show("Utilise le bouton « Ajouter un produit » de cette page.");
+    window.VBot.close();
+    window.openProductModal();
+  }
   function runSellerAction(intent, message = "") {
     if (waitForSync()) return;
     const actions = {
-      store: () => { navigateSeller("store"); later(() => focusTarget("#storeName"), 180); show("Je t'ai conduit dans Ma boutique. Les champs à renseigner sont visibles ici. Tu gardes la main sur l'enregistrement.", [{ label: "Vérifier les champs manquants", run: inspectStore, primary: true }, { label: "Ouvrir le guide complet", run: () => startTour("seller") }]); },
-      products: () => { navigateSeller("products"); later(() => focusTarget("#productsContainer"), 180); show("Voici ton catalogue. Tu peux rechercher, modifier ou vérifier la disponibilité de tes produits.", [{ label: "Ajouter un produit", primary: true, run: () => runSellerAction("add_product") }]); },
-      stock: () => { navigateSeller("products"); later(() => focusTarget("#productsContainer"), 180); show("La gestion du stock se trouve dans chaque fiche produit. Vérifie les quantités avant de confirmer une commande.", [{ label: "Ouvrir mes produits", primary: true, run: () => runSellerAction("products") }]); },
-      add_product: () => { navigateSeller("products"); later(() => { const b = $("#page-products .page-heading button"); if (b) focusTarget(b); }, 200); show("Tu es dans Produits. Le bouton « Ajouter un produit » ouvre le formulaire. Je ne le valide pas à ta place.", [{ label: "Ouvrir le formulaire", primary: true, run: () => { if (typeof window.openProductModal === "function") { window.VBot.close(); window.openProductModal(); } else show("Le formulaire d'ajout n'est pas accessible sur cet écran. Utilise le bouton Ajouter un produit."); } }, { label: "Voir mes produits", run: () => navigateSeller("products") }]); },
-      orders: () => { navigateSeller("orders"); later(() => focusTarget("#cloudOrdersPanel"), 160); show("Voici tes commandes. Ouvre une demande pour vérifier les informations avant de la confirmer.", [{ label: "Voir les commandes", run: () => navigateSeller("orders"), primary: true }]); },
-      customers: () => { navigateSeller("customers"); later(() => focusTarget("#cloudCrmPanel"), 160); show("Voici les clients et prospects disponibles dans ton espace."); },
-      assistant: () => { navigateSeller("assistant"); later(() => focusTarget("#chatInput"), 180); show("Voici l'assistant commercial. Écris ta question pour obtenir un conseil local à partir des règles disponibles dans VENDORA."); },
+      store: () => go("store", "#storeName", "Te voilà dans Ma boutique.", [{ label: "Vérifier les champs", run: inspectStore, primary: true }]),
+      view_store: viewStore,
+      products: () => go("products", "#productsContainer", "Voici tes produits.", [{ label: "Ajouter un produit", primary: true, run: () => runSellerAction("add_product") }]),
+      stock: () => go("products", "#productsContainer", "Le stock se règle dans chaque fiche produit."),
+      /* Un toucher sur le bouton ouvre le formulaire. Une phrase écrite propose seulement de l'ouvrir. */
+      add_product: () => { if (!message) return openProductForm(); go("products", "#page-products .page-heading button", "Te voilà dans Produits.", [{ label: "Ouvrir le formulaire", primary: true, run: openProductForm }]); },
+      orders: () => go("orders", "#cloudOrdersPanel", "Voici tes commandes."),
+      customers: () => go("customers", "#cloudCrmPanel", "Voici tes clients."),
+      assistant: () => go("assistant", "#chatInput", "Écris ta question ici."),
       advice: () => {
         navigateSeller("assistant");
         later(() => {
@@ -178,7 +204,7 @@
           }, 80);
         }, 160);
       },
-      subscription: () => { navigateSeller("subscription"); show("Voici les informations de ton abonnement. Je peux t'expliquer ce qui est affiché, mais je ne déclenche aucun paiement."); },
+      subscription: () => go("subscription", "", "Voici ton abonnement. Je ne déclenche aucun paiement."),
       stats: () => {
         if (!window.VendoraStats?.allowed?.()) return show("Les statistiques avancées sont accessibles avec une formule BUSINESS active. Je ne peux pas contourner cette restriction.");
         navigateSeller("stats");
@@ -186,7 +212,7 @@
         const asked = state.seq;
         waitFor("#page-stats [data-vs-analyze]", ready => {
           /* L'utilisateur est passé à autre chose entre-temps : ne pas écraser ce qu'il regarde. */
-          if (asked !== state.seq || !window.VBot.isOpen() || $("#vbot-message")?.textContent !== state.message) return;
+          if (asked !== state.seq || !(window.VBot.isOpen() || window.VBot.isKept()) || $("#vbot-message")?.textContent !== state.message) return;
           if (!ready) return show("Les indicateurs ne sont pas encore disponibles. Vérifie la connexion et réessaie lorsque la page aura fini de charger.", [{ label: "Réessayer", primary: true, run: () => runSellerAction("stats") }, { label: "Retour au tableau de bord", run: () => navigateSeller("dashboard") }], "thinking");
           show("Tes statistiques BUSINESS sont chargées. Je peux déclencher l'analyse construite à partir des indicateurs calculés par VENDORA.", [
             { label: "Analyser mes résultats", primary: true, run: () => { const b = $("#page-stats [data-vs-analyze]"); if (b) b.click(); else show("Le bouton d'analyse n'est plus disponible. Réouvre les statistiques pour actualiser les résultats."); } },
@@ -194,20 +220,20 @@
           ]);
         }, 7000);
       },
-      reputation: () => { navigateSeller("reputation"); show("Voici les avis et les éléments de réputation de ta boutique."); },
-      account: () => { navigateSeller("account"); show("Voici les informations de ton compte et l'état de synchronisation visible."); },
-      settings: () => { navigateSeller("settings"); show("Voici les paramètres disponibles de ton espace."); },
-      marketplace: () => { navigateSeller("marketplace"); later(() => focusTarget("#page-marketplace"), 160); show("Voici les liens publics de ta boutique et l'accès à la marketplace vue comme un acheteur.", [{ label: "Ouvrir la vue acheteur", primary: true, run: () => { const b = $('#page-marketplace button[onclick="openMarketplacePublic()"]'); if (b) b.click(); else show("Le bouton de prévisualisation n'est pas disponible sur cet écran."); } }]); },
-      studio: () => { navigateSeller("studio"); later(() => focusTarget("#adProduct"), 180); show("Le Studio publicitaire prépare un texte à partir des informations que tu saisis. Vérifie toujours le résultat avant de le partager."); },
+      reputation: () => go("reputation", "", "Voici les avis de ta boutique."),
+      account: () => go("account", "", "Voici ton compte."),
+      settings: () => go("settings", "", "Voici tes paramètres."),
+      marketplace: () => go("marketplace", "#page-marketplace", "Voici les liens de ta boutique.", [{ label: "Voir ma boutique", primary: true, run: viewStore }]),
+      studio: () => go("studio", "#adProduct", "Choisis un produit, je t'aide à faire l'affiche."),
       guide: () => startTour("seller")
     };
     return actions[intent] ? actions[intent]() : false;
   }
   function runBuyerAction(intent) {
-    if (intent === "search") { navigateBuyer("#m"); later(() => focusTarget("#bzSearch"), 350); show("La recherche est en haut de la marketplace. Écris le nom du produit ou de la boutique."); }
-    else if (intent === "cart") { navigateBuyer("#m/panier"); show("Voici ton panier. Vérifie les articles, les quantités et le total avant de poursuivre."); }
-    else if (intent === "checkout") { navigateBuyer("#m/commande"); show("Voici l'étape de commande. Vérifie les coordonnées et les détails demandés avant de confirmer."); }
-    else if (intent === "track") { navigateBuyer("#m/suivi"); show("Voici le suivi. Saisis les informations demandées pour retrouver ta commande."); }
+    if (intent === "search") { navigateBuyer("#m"); later(() => focusTarget("#bzSearch"), 350); show("Écris ce que tu cherches en haut."); }
+    else if (intent === "cart") { navigateBuyer("#m/panier"); show("Voici ton panier."); }
+    else if (intent === "checkout") { navigateBuyer("#m/commande"); show("Vérifie tes informations, puis confirme."); }
+    else if (intent === "track") { navigateBuyer("#m/suivi"); show("Entre ici les informations de ta commande."); }
     else if (intent === "sell") { const menu = $('#buyerApp [data-bz="menu"]'); if (menu) menu.click(); later(() => { const link = $("#bzSellerLink"); if (link) link.click(); else show("Le lien Vendre sur VENDORA n'est pas disponible dans le menu."); }, 80); }
     else if (intent === "guide") startTour("buyer");
   }
@@ -273,6 +299,7 @@
       { label: "Ajouter un produit", run: () => runSellerAction("add_product") },
       { label: "Voir mes produits", run: () => runSellerAction("products") },
       { label: "Voir mes commandes", run: () => runSellerAction("orders") },
+      { label: "Voir ma boutique", run: () => runSellerAction("view_store") },
       { label: "Visite guidée complète", run: () => startTour("seller") }
     ];
     return [{ label: "Découvrir l'espace acheteur", primary: true, run: () => { if (typeof window.entryChoose === "function") window.entryChoose("buy"); else location.hash = "#m"; } }, { label: "Découvrir l'espace vendeur", run: () => { if (typeof window.entryChoose === "function") window.entryChoose("sell"); else show("Choisis Vendre sur VENDORA sur l'écran d'accueil."); } }];
@@ -284,7 +311,12 @@
     const form = document.createElement("form"); form.id = "vbot-brain-form"; form.className = "vbot-brain-form";
     const input = document.createElement("input"); input.id = "vbot-brain-input"; input.type = "text"; input.maxLength = 180; input.autocomplete = "off"; input.placeholder = "Que veux-tu faire ?"; input.setAttribute("aria-label", "Demander de l'aide à V-BOT");
     const send = document.createElement("button"); send.type = "submit"; send.textContent = "Envoyer"; send.className = "vbot-primary";
-    form.append(input, send); body.append(actions, form);
+    form.append(input, send); form.hidden = true;
+    const tools = document.createElement("div"); tools.id = "vbot-bubble-tools";
+    tools.append(
+      button("Menu", () => { if (state.tour) stopTour(); else home("Que veux-tu faire ?"); }),
+      button("✎ Écrire", () => { form.hidden = false; input.focus(); }));
+    body.append(actions, form, tools);
     form.addEventListener("submit", e => { e.preventDefault(); const q = input.value.trim(); if (!q) return; input.value = ""; input.blur(); ask(q); });
   }
   function startTour(kind) {
@@ -310,7 +342,7 @@
       /* La cible doit être réellement affichée, pas seulement présente dans la page. */
       if (target && target.getClientRects().length && sellerPageActive && (t.kind !== "buyer" || !$("#buyerApp")?.hidden)) {
         t.waiting = false;
-        window.VBot.clearHighlight?.(); window.VBot.highlight?.(target);
+        window.VBot.clearHighlight?.(); window.VBot.highlight?.(target); target.scrollIntoView?.({ block: "start" });
         if (step.focus && !window.matchMedia("(pointer: coarse)").matches && /^(INPUT|TEXTAREA)$/.test(target.tagName)) target.focus({ preventScroll: true });
         show("Étape " + (t.index + 1) + "/" + t.steps.length + " — " + step.title + "\n\n" + step.message, [
           { label: "Précédent", run: () => { t.index = Math.max(0, t.index - 1); showTourStep(); } },
@@ -432,7 +464,7 @@
 
   function bindEvents() {
     document.addEventListener("click", e => {
-      if (e.target.closest("#vbot-dock, #vbot-niche")) later(() => { if (window.VBot.isOpen() && !state.tour) home(); }, 40);
+      if (e.target.closest("#vbot-dock, #vbot-niche")) later(() => { if (window.VBot.isOpen() && !window.VBot.wasRestored() && !state.tour) home(); }, 40);
     });
     document.addEventListener("click", e => {
       const target = e.target.closest("[data-page]"); if (target) later(onNavigation, 80);
@@ -447,6 +479,10 @@
       state.showPageWrapped = true;
     }
     window.addEventListener("hashchange", () => later(onNavigation, 80));
+    /* Dès qu'on travaille dans la page, la bulle s'efface. */
+    const work = e => { if (window.VBot.isOpen() && e.target.closest && !e.target.closest("#vbot-root")) window.VBot.minimize(); };
+    document.addEventListener("pointerdown", work, true);
+    document.addEventListener("input", work, true);
     const cloudBanner = $("#cloudBanner");
     if (cloudBanner && window.MutationObserver) new MutationObserver(() => {
       if (cloudBanner.hidden) later(() => {
@@ -465,7 +501,8 @@
     if (window.MutationObserver) {
       const root = $("#vbot-panel");
       if (root) new MutationObserver(() => {
-        if (!window.VBot.isOpen()) {
+        if (window.VBot.isKept()) later(flushPendingEvents, 140);
+        else if (!window.VBot.isOpen()) {
           clearActions();
           if (state.tour) { state.tour = null; window.VBot.clearHighlight?.(); }
           later(flushPendingEvents, 140);

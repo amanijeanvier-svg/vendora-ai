@@ -31,6 +31,7 @@
     if (role === "seller" && /mes commandes|nouvelle commande|commande recue|commande arrivee/.test(q)) return { intent: "orders", confidence: .92 };
     const rules = [
       ["add_product", /(ajouter|creer|publier|nouveau).{0,30}(produit|article)|(produit|article).{0,30}(ajout|creer|publier)|photo.*produit/],
+      ["view_store", /(voir|visiter|visite|ouvrir|regarder).{0,12}(ma|mon) (boutique|magasin)/],
       ["products", /mes produits|liste.*produit|gerer.*produit|catalogue.*vendeur|voir.*produit/],
       ["stock", /stock|rupture|quantite.*produit/],
       ["checkout", /valider.*commande|passer.*commande|finaliser.*commande/],
@@ -55,7 +56,7 @@
     for (const [intent, pattern] of rules) {
       if (pattern.test(q)) {
         const buyerOnly = ["search", "cart", "checkout", "track", "sell"].includes(intent);
-        const sellerOnly = ["add_product", "products", "stock", "orders", "store", "customers", "subscription", "stats", "reputation", "account", "settings", "studio", "assistant", "marketplace", "advice"].includes(intent);
+        const sellerOnly = ["view_store", "add_product", "products", "stock", "orders", "store", "customers", "subscription", "stats", "reputation", "account", "settings", "studio", "assistant", "marketplace", "advice"].includes(intent);
         if (buyerOnly && role === "seller") return { intent: "unsupported_context", requested: intent, confidence: .75 };
         if (sellerOnly && role === "buyer") return { intent: "unsupported_context", requested: intent, confidence: .75 };
         return { intent, confidence: .88 };

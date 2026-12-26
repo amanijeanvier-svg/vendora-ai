@@ -11,7 +11,7 @@
     document.getElementById("vbot-root")?.classList.remove("vbot-reading", "vbot-guiding");
     run();
     clearTimeout(autoClose);
-    autoClose = setTimeout(() => { if (!window.VBotGuide?.isActive() && !document.querySelector("#vbot-root.vbot-reading") && !document.querySelector("#vbot-panel:focus-within")) window.VBot?.close(); }, 12000);
+    autoClose = setTimeout(() => { if (!window.VBotGuide?.isActive() && !document.querySelector("#vbot-root.vbot-reading") && !document.querySelector("#vbot-panel:focus-within")) window.VBot?.minimize(); }, 12000);
   }
   const DAY = 864e5;
 

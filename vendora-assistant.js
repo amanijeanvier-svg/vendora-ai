@@ -65,7 +65,7 @@
     ["commandes", "Comment gérer un retour ou un échange ?", "rembourser remboursement changer taille défaut", "Décidez votre règle (par exemple échange sous 48 h si le produit n'est pas utilisé) et dites-la avant la vente. En cas de défaut réel, échangez ou remboursez et gardez une trace."],
 
     /* ---- Paiements ---- */
-    ["paiements", "Comment mes clients paient-ils ?", "moyens de paiement espèces wave orange money mtn moov", "Pour le moment, l'acheteur paie en espèces à la livraison. Le paiement Mobile Money intégré au site n'est pas encore disponible."],
+    ["paiements", "Comment mes clients paient-ils ?", "moyens de paiement espèces wave orange money mtn moov", "L'acheteur paie à la réception, directement à vous ou à votre livreur : en espèces, Wave, Orange Money, MTN ou Moov. Cochez vos moyens dans « Ma boutique ». Le site n'encaisse pas cet argent : vérifiez-le dans votre propre application avant de laisser le colis."],
     ["paiements", "Comment gérer les impayés ?", "client doit argent dette crédit pas payé relancer", "Notez chaque paiement, utilisez « Relancer » sur les commandes non soldées, demandez un acompte pour les grosses commandes et évitez le crédit avec un inconnu."],
     ["paiements", "Puis-je demander un acompte ?", "avance avant de livrer", "Oui, surtout pour une grosse commande, un produit sur commande ou un envoi hors de la ville. Notez la commande en « Acompte » et précisez ce qui reste à payer."],
     ["paiements", "Comment éviter les arnaques ?", "faux message de paiement escroc fraude sécurité", "Vérifiez l'argent sur votre propre compte Mobile Money (pas seulement un SMS ou une capture). Ne donnez jamais votre code secret. N'envoyez jamais de « remboursement » avant d'avoir vu l'argent arriver."],
