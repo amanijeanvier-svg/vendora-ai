@@ -1,0 +1,19 @@
+/* Studio publicitaire : affiche et textes */
+.ad-poster{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:12px;box-shadow:0 10px 30px rgba(20,16,50,.18)}
+.ad-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.ad-tabs button{min-height:40px;padding:8px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ad-tabs button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.ad-preview textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;line-height:1.55;padding:12px;border-radius:11px;border:1px solid var(--border);resize:vertical}
+.ad-note{font-size:13px;margin:12px 0 0;color:var(--muted)}
+.ad-actions{display:grid;gap:8px;margin-bottom:8px}
+.ad-actions[hidden]{display:none}
+.ad-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ad-two .form-group{min-width:0}
+/* Assistant commercial : questions proposées */
+.assist-sugg{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
+.assist-sugg button,.assist-cats button{min-height:36px;padding:7px 12px;border-radius:18px;border:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+.assist-sugg button:hover,.assist-cats button:hover{border-color:var(--primary);color:var(--primary)}
+.assist-cats{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+.assist-cats button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+#page-assistant .chat-message{white-space:pre-line;font-size:13px}
+html[data-theme="dark"] .ad-preview textarea{background:#141715;color:inherit;border-color:#272c29}

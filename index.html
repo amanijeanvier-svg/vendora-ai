@@ -827,6 +827,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 <link rel="stylesheet" href="vbot-vendora.css">
 <link rel="stylesheet" href="vbot-perso.css">
 <link rel="stylesheet" href="vbot-intelligence.css">
+<link rel="stylesheet" href="vendora-studio.css">
 </head>
 
 <body class="auth-locked">
@@ -1112,6 +1113,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
               </div>
             </div>
 
+            <div id="assistCats" class="assist-cats" aria-label="Thèmes de questions"></div>
             <div id="chatMessages" class="chat-messages">
               <div class="chat-message bot">
                 Bonjour ! Je suis votre assistant commercial VENDORA. Je peux vous aider à présenter vos produits, préparer vos ventes et trouver des idées pour développer votre boutique. Que souhaitez-vous faire ?
@@ -1122,7 +1124,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
               <input id="chatInput" type="text" placeholder="Écrivez votre message..." onkeydown="if(event.key==='Enter') sendChat()">
               <button class="btn btn-primary" onclick="sendChat()">Envoyer</button>
             </div>
-            <p class="helper-text">Les réponses de cette version sont générées localement. Aucune IA externe n'est encore connectée.</p>
+            <p class="helper-text">Réponses préparées à l'avance et cherchées sur votre téléphone. Aucune IA externe n'est encore connectée.</p>
           </div>
 
           <div class="panel assistant-tips">
@@ -1142,13 +1144,18 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
         <div class="page-heading">
           <div>
             <h1>Studio publicitaire</h1>
-            <p>Préparez des textes promotionnels pour vos produits et vos réseaux sociaux.</p>
+            <p>Créez une affiche et un texte de vente à partager sur vos réseaux.</p>
           </div>
         </div>
 
         <div class="studio-grid">
           <div class="panel">
             <h2>Créer une publicité</h2>
+
+            <div class="form-group">
+              <label for="adSource">Mon produit</label>
+              <select id="adSource"><option value="">Choisir un de mes produits…</option></select>
+            </div>
 
             <div class="form-group">
               <label for="adProduct">Nom du produit</label>
@@ -1158,6 +1165,40 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
             <div class="form-group">
               <label for="adPrice">Prix du produit (FCFA)</label>
               <input id="adPrice" type="number" min="0" placeholder="Ex. : 15000">
+            </div>
+
+            <div class="form-group">
+              <label for="adOldPrice">Ancien prix (seulement s'il est vrai)</label>
+              <input id="adOldPrice" type="number" min="0" placeholder="Laisser vide s'il n'y a pas de réduction">
+            </div>
+
+            <div class="form-group">
+              <label for="adPhoto">Autre photo (facultatif)</label>
+              <input id="adPhoto" type="file" accept="image/*">
+            </div>
+
+            <div class="ad-two">
+              <div class="form-group">
+                <label for="adStyle">Style</label>
+                <select id="adStyle">
+                  <option value="choc">Choc (jaune)</option>
+                  <option value="marche">Marché (vert)</option>
+                  <option value="chic">Chic (sombre)</option>
+                  <option value="epure">Épuré (blanc)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="adFormat">Format</label>
+                <select id="adFormat">
+                  <option value="story">Statut / TikTok</option>
+                  <option value="post">Publication</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="adHeadline">Titre (facultatif)</label>
+              <input id="adHeadline" type="text" maxlength="40" placeholder="Ex. : Spécial fêtes">
             </div>
 
             <div class="form-group">
@@ -1180,7 +1221,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
               </select>
             </div>
 
-            <button class="btn btn-primary btn-full" onclick="generateAd()">Générer ma publicité</button>
+            <button id="adGenerate" class="btn btn-primary btn-full" onclick="generateAd()">Créer mon affiche</button>
           </div>
 
           <div class="panel">
@@ -1190,8 +1231,12 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
             <div id="adPreview" class="ad-preview">
               <div class="ad-placeholder">
                 <span>✨</span>
-                <p>Votre texte publicitaire apparaîtra ici.</p>
+                <p>Votre affiche et votre texte apparaîtront ici.</p>
               </div>
+            </div>
+            <div id="adActions" class="ad-actions" hidden>
+              <button class="btn btn-primary btn-full" onclick="VendoraStudio.share()">Partager l'affiche</button>
+              <button class="btn btn-light btn-full" onclick="VendoraStudio.download()">Télécharger l'affiche</button>
             </div>
             <button class="btn btn-light btn-full" onclick="copyAd()">Copier le texte</button>
           </div>
@@ -2467,6 +2512,7 @@ function openProductModal(id = null) {
   currentPhotos = [];
   currentVariants = [];
   imageProcessing = false;
+  window.VendoraCategories?.set("");
   setText("productModalTitle", "Ajouter un produit");
 
   if (id) {
@@ -2474,7 +2520,8 @@ function openProductModal(id = null) {
     if (!product) return;
     document.getElementById("productId").value = product.id;
     document.getElementById("productName").value = product.name;
-    document.getElementById("productCategory").value = product.category;
+    if (window.VendoraCategories) VendoraCategories.set(product.category);
+    else document.getElementById("productCategory").value = product.category;
     document.getElementById("productPrice").value = product.price;
     document.getElementById("productCost").value = product.costPrice > 0 ? product.costPrice : "";
     document.getElementById("productStock").value = product.stock;
@@ -2700,7 +2747,7 @@ async function saveProduct(event) {
 
   const product = {
     name: document.getElementById("productName").value.trim(),
-    category: document.getElementById("productCategory").value,
+    category: window.VendoraCategories ? VendoraCategories.get() : document.getElementById("productCategory").value,
     price: Number(document.getElementById("productPrice").value),
     costPrice: costText === "" ? 0 : Number(costText),
     stock: variants.length ? totalVariantStock(variants) : Number(document.getElementById("productStock").value),
@@ -3458,119 +3505,7 @@ function deleteCustomer(id) {
   showToast("Client supprimé.");
 }
 
-/* -------- ASSISTANT COMMERCIAL -------- */
-
-function askAssistant(question) {
-  document.getElementById("chatInput").value = question;
-  sendChat();
-}
-
-function sendChat() {
-  const input = document.getElementById("chatInput");
-  const messages = document.getElementById("chatMessages");
-  const question = input.value.trim();
-
-  if (!question) return;
-
-  messages.innerHTML += `<div class="chat-message user">${escapeHTML(question)}</div>`;
-  input.value = "";
-
-  const answer = getAssistantAnswer(question);
-  messages.innerHTML += `<div class="chat-message bot">${escapeHTML(answer)}</div>`;
-  messages.scrollTop = messages.scrollHeight;
-}
-
-function getAssistantAnswer(question) {
-  const q = question.toLowerCase();
-
-  if (q.includes("impay") || q.includes("paiement") || q.includes("crédit") || q.includes("credit")) {
-    return "Pour limiter les impayés : demandez un acompte pour les grosses commandes, notez chaque paiement dans l'application (Orange Money, MTN MoMo, Wave ou espèces) et utilisez le bouton « Relancer » sur les commandes non soldées. Ne livrez pas une commande importante sans acompte avec un client que vous ne connaissez pas.";
-  }
-
-  if (q.includes("marge") || q.includes("bénéfice") || q.includes("benefice")) {
-    return "Renseignez le prix d'achat de chaque produit : l'application calcule votre marge et votre bénéfice estimé. Visez une marge qui couvre le transport, l'emballage et les invendus, pas seulement le prix d'achat.";
-  }
-
-  if (q.includes("fidél") || q.includes("fidèle")) {
-    return "Gardez les coordonnées de vos clients, remerciez-les après chaque achat, informez-les des nouveautés et proposez parfois des avantages aux clients réguliers. Ne promettez que ce que votre boutique peut réellement offrir.";
-  }
-
-  if (q.includes("prix") || q.includes("tarif")) {
-    return "Pour fixer vos prix, additionnez le coût d'achat, le transport, les emballages et les autres frais. Ajoutez ensuite une marge bénéficiaire raisonnable. Comparez aussi les prix pratiqués sur le marché avant de décider.";
-  }
-
-  if (q.includes("stock")) {
-    return "Mettez à jour votre stock après chaque vente et vérifiez régulièrement les articles les plus demandés. Utilisez le stock par taille et couleur pour les vêtements, et regardez les alertes de stock bas du tableau de bord avant de réapprovisionner.";
-  }
-
-  if (q.includes("présent") || q.includes("photo")) {
-    return "Utilisez des photos lumineuses, un fond propre et plusieurs angles. Montrez les détails du vêtement, les tailles disponibles, les couleurs et le prix. Une présentation claire rassure les acheteurs.";
-  }
-
-  if (q.includes("client") || q.includes("attirer")) {
-    return "Pour attirer des clients, présentez régulièrement vos meilleurs produits avec des photos nettes, des prix visibles et une description courte. Partagez votre catalogue sur WhatsApp, Facebook, Instagram et TikTok. Répondez rapidement aux demandes et demandez aux clients satisfaits de recommander votre boutique.";
-  }
-
-  if (q.includes("vente") || q.includes("vendre")) {
-    return "Pour vendre davantage, mettez en avant vos produits les plus attractifs, indiquez clairement les prix et facilitez le contact par WhatsApp. Analysez les produits qui se vendent le mieux pour mieux organiser vos achats.";
-  }
-
-  return "Je peux vous aider à réfléchir à votre stratégie commerciale. Pour commencer, précisez votre objectif : attirer des clients, vendre un produit, fixer vos prix, organiser votre stock, gérer les paiements ou fidéliser vos acheteurs.";
-}
-
-/* -------- STUDIO PUBLICITAIRE -------- */
-
-function generateAd() {
-  const product = document.getElementById("adProduct").value.trim();
-  const price = Number(document.getElementById("adPrice").value);
-  const type = document.getElementById("adType").value;
-  const network = document.getElementById("adNetwork").value;
-
-  if (!product || !Number.isFinite(price) || price <= 0) {
-    showToast("Indiquez un produit et un prix valide.", "error");
-    return;
-  }
-
-  const storeName = data.store.name || "Notre boutique";
-  let opening = "";
-
-  if (type === "promotion") opening = "🔥 OFFRE À NE PAS MANQUER !";
-  if (type === "nouveaute") opening = "✨ NOUVEAUTÉ DISPONIBLE !";
-  if (type === "vente") opening = "🛍️ Découvrez notre sélection !";
-  if (type === "premium") opening = "💎 Élégance et qualité au rendez-vous.";
-
-  const contact = data.store.phone
-    ? "📲 Intéressé(e) ? Contactez-nous au " + data.store.phone + " pour commander et connaître les disponibilités."
-    : "📲 Intéressé(e) ? Contactez-nous pour commander et connaître les disponibilités.";
-
-  const text = `${opening}
-
-Découvrez ${product} chez ${storeName}.
-
-💰 Prix : ${money(price)}
-
-${contact}
-
-#Mode #Boutique #Shopping`;
-
-  const preview = document.getElementById("adPreview");
-  preview.innerHTML = `
-    <div class="generated-ad">
-      <small>PUBLICITÉ POUR ${escapeHTML(network.toUpperCase())}</small>
-      <p id="generatedAdText">${escapeHTML(text)}</p>
-    </div>`;
-  showToast("Texte publicitaire généré.");
-}
-
-function copyAd() {
-  const text = document.getElementById("generatedAdText");
-  if (!text) {
-    showToast("Générez d'abord une publicité.", "error");
-    return;
-  }
-
-  copyText(text.textContent);
-}
+/* Assistant commercial : vendora-assistant.js — Studio publicitaire : vendora-studio.js */
 
 /* -------- BOUTIQUE ET PARTAGE -------- */
 
@@ -6549,7 +6484,8 @@ function bzFilterSheet(open) {
   else if (!el.hidden) { const b = document.getElementById("bzFApply"); if (b) { const c = bzFilteredProducts(bz.filterStore).length; b.textContent = "Voir " + c + " produit" + (c > 1 ? "s" : ""); } }
 }
 
-const BZ_ICONS = [[/robe|v[êe]tement|mode|habit|tenue|pagne|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/sac/i, "👜"], [/bijou|montre/i, "💍"], [/beaut|cosm|parfum|soin|cheveu|perruque/i, "💄"], [/t[ée]l[ée]phone|[ée]lectro|informatique|ordinateur/i, "📱"], [/maison|d[ée]co|cuisine|meuble/i, "🏠"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/enfant|b[ée]b[ée]|jouet/i, "🧸"], [/sport|fitness/i, "⚽"], [/auto|moto|v[ée]hicule/i, "🚗"], [/livre|papeterie|[ée]cole/i, "📚"], [/accessoire|lunette/i, "🕶️"]];
+/* L'ordre compte : les libellés précis passent avant les mots généraux. */
+const BZ_ICONS = [[/accessoires? t[ée]l[ée]phone/i, "🔌"], [/t[ée]l[ée]phone|tablette/i, "📱"], [/ordinateur|informatique/i, "💻"], [/t[ée]l[ée]vision|\btv\b/i, "📺"], [/audio|\bson\b/i, "🔊"], [/jeux vid|console/i, "🎮"], [/photo|cam[ée]ra/i, "📷"], [/r[ée]frig|cong[ée]l/i, "🧊"], [/laver/i, "🧺"], [/fers? [àa] repasser/i, "♨️"], [/ventil|clim/i, "❄️"], [/cuisini|four\b|[ée]lectrom/i, "🍳"], [/meuble/i, "🛋️"], [/vaisselle|cuisine|d[ée]co|maison|literie/i, "🏠"], [/outil|brico/i, "🛠️"], [/[ée]nergie|solaire/i, "🔋"], [/b[ée]b[ée]|enfant|jouet|pu[ée]ricult/i, "🧸"], [/livre/i, "📚"], [/scolaire|papeterie|bureau/i, "✏️"], [/sport|fitness/i, "⚽"], [/musique|instrument/i, "🎸"], [/artisan|\bart\b/i, "🎨"], [/animaux/i, "🐾"], [/jardin|agri/i, "🌱"], [/auto|moto|v[ée]hicule/i, "🚗"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/bijou|montre/i, "💍"], [/parfum|beaut|cosm|soin|cheveu|perruque|hygi/i, "💄"], [/pagne|tissu|robe|v[êe]tement|mode|habit|tenue|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/\bsacs?\b/i, "👜"], [/accessoire|lunette/i, "🕶️"]];
 function bzCatIcon(c) { const m = BZ_ICONS.find(x => x[0].test(c)); return m ? m[1] : "🛍️"; }
 /* Mode sombre : la photo d'un article de la catégorie, sinon une étiquette dessinée. */
 function bzCatPicture(c) {
@@ -7657,6 +7593,9 @@ if (document.readyState === "loading") {
 <script src="vbot.js" defer></script>
 <script src="vbot-guide.js" defer></script>
 <script src="vbot-events.js" defer></script>
+<script src="vendora-categories.js" defer></script>
+<script src="vendora-assistant.js" defer></script>
+<script src="vendora-studio.js" defer></script>
 <script src="vbot-coach.js" defer></script>
 <script src="vbot-vendora.js" defer></script>
 <script src="vbot-perso.js" defer></script>
