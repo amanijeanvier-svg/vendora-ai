@@ -826,6 +826,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 <link rel="stylesheet" href="vbot.css">
 <link rel="stylesheet" href="vbot-vendora.css">
 <link rel="stylesheet" href="vbot-perso.css">
+<link rel="stylesheet" href="vbot-intelligence.css">
 </head>
 
 <body class="auth-locked">
@@ -2346,52 +2347,11 @@ function renderDashboard() {
     </table>`;
 }
 
-/* Statistiques avancées : réservées à l'abonnement BUSINESS actif. Appelée avec la réponse de get_my_subscription. */
+/* Appelée avec la réponse de get_my_subscription. Les statistiques avancées ne sont plus affichées
+   sur le tableau de bord : elles sont dans la page « Statistiques », réservée à BUSINESS. */
 function renderBusinessStats(sub) {
-  const grid = document.querySelector("#page-dashboard .stats-grid");
-  if (!grid) return;
-  let box = document.getElementById("bizStats");
-  if (!box) { box = document.createElement("div"); box.id = "bizStats"; box.className = "panel"; grid.after(box); }
   window.VendoraStats?.setSubscription(sub);
   window.vbotVendora?.subscription(sub, cloudStore && cloudStore.id);
-  const active = sub && sub.status === "active" && /business/i.test(sub.plan_name || "");
-  if (!active) {
-    box.innerHTML = '<div class="panel-heading"><h2>📈 Statistiques avancées</h2><span>Formule Business</span></div><p class="small-note">Comparez vos ventes sur 30 jours, voyez les produits regardés mais peu achetés et les villes de vos clients. Disponible avec la formule Business.</p>';
-    return;
-  }
-
-  const now = Date.now(), month = 30 * DAY_MS;
-  const all = dashboardOrders();
-  const period = (from, to) => all.filter(o => o.createdAt > from && o.createdAt <= to);
-  const sales = list => list.filter(o => o.status === "completed");
-  const sum = list => list.reduce((t, o) => t + Number(o.total || 0), 0);
-  const current = period(now - month, now), previous = period(now - 2 * month, now - month);
-  const done = sales(current), revenue = sum(done), before = sum(sales(previous));
-  const trend = before ? Math.round((revenue - before) / before * 100) : null;
-  const dropped = current.filter(o => o.status === "cancelled").length;
-
-  const sold = {};
-  current.filter(o => o.status !== "cancelled").flatMap(o => o.lines).forEach(l => { sold[l.id] = (sold[l.id] || 0) + l.quantity; });
-  const watched = data.products.map(p => ({ name: p.name, views: cloudStats.views[p.id] || 0, sold: sold[p.id] || 0 }))
-    .filter(p => p.views > 0).sort((a, b) => (a.sold / a.views) - (b.sold / b.views) || b.views - a.views).slice(0, 3);
-
-  const cities = {};
-  cloudOrders.filter(o => !["rejected", "cancelled"].includes(o.status) && Date.parse(o.created_at) > now - month && o.customer_city)
-    .forEach(o => { const k = o.customer_city.trim().toLowerCase(); (cities[k] = cities[k] || { name: o.customer_city.trim(), n: 0 }).n += 1; });
-  const topCities = Object.values(cities).sort((a, b) => b.n - a.n).slice(0, 3);
-
-  const row = (label, value) => `<div class="list-row"><div><strong>${label}</strong></div><strong>${value}</strong></div>`;
-  box.innerHTML = '<div class="panel-heading"><h2>📈 Statistiques avancées</h2><span>30 derniers jours</span></div>'
-    + '<button type="button" class="btn btn-primary btn-small" onclick="navigate(\'stats\')">Voir toutes les statistiques</button>'
-    + row("Ventes", money(revenue) + (trend === null ? "" : " (" + (trend >= 0 ? "+" : "") + trend + " %)"))
-    + row("Panier moyen", money(done.length ? Math.round(revenue / done.length) : 0))
-    + row("Commandes reçues", current.length)
-    + row("Commandes refusées ou annulées", dropped)
-    + row("Vues de vos produits", cloudStats.viewsTotal)
-    + (watched.length ? '<p class="small-note" style="margin-top:12px">Produits regardés mais peu achetés (vérifiez la photo et le prix) :</p>'
-        + watched.map(p => row(escapeHTML(p.name), p.views + " vue(s), " + p.sold + " vendu(s)")).join("") : "")
-    + (topCities.length ? '<p class="small-note" style="margin-top:12px">Villes de vos clients :</p>'
-        + topCities.map(c => row(escapeHTML(c.name), c.n + " commande(s)")).join("") : "");
 }
 
 function renderBackupReminder() {
@@ -7700,5 +7660,7 @@ if (document.readyState === "loading") {
 <script src="vbot-coach.js" defer></script>
 <script src="vbot-vendora.js" defer></script>
 <script src="vbot-perso.js" defer></script>
+<script src="vbot-intelligence-core.js" defer></script>
+<script src="vbot-intelligence.js" defer></script>
 </body>
 </html>

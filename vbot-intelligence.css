@@ -1,0 +1,14 @@
+/* Interface du moteur V-BOT 2.0 */
+#vbot-brain-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#vbot-brain-actions button{min-height:42px;white-space:normal;line-height:1.25;text-align:left;padding:10px 12px;border-radius:12px}
+#vbot-brain-actions button:first-child{grid-column:1/-1}
+#vbot-brain-form{display:flex;gap:8px;margin-top:12px}
+#vbot-brain-input{min-width:0;flex:1;border:1px solid var(--border,#d8dce4);border-radius:11px;padding:11px 12px;font:inherit;font-size:14px;background:var(--surface,#fff);color:var(--text,#18202b)}
+#vbot-brain-form button{flex:0 0 auto;border:0;border-radius:11px;padding:0 14px;font-weight:700}
+#vbot-brain-actions button:focus-visible,#vbot-brain-form button:focus-visible,#vbot-brain-input:focus-visible{outline:3px solid rgba(32,230,160,.65);outline-offset:2px}
+#vbot-panel .vbot-message{white-space:pre-line}
+.vbot-highlight{outline:3px solid #20e6a0!important;outline-offset:4px!important;box-shadow:0 0 0 7px rgba(32,230,160,.15)!important;scroll-margin:100px}
+/* Sur téléphone, le panneau reste compact pour ne pas cacher la page. */
+@media(max-width:480px){#vbot-brain-actions button{min-height:40px;font-size:13px;padding:8px 10px}#vbot-brain-form button{padding:0 11px}
+  #vbot-panel:has(#vbot-brain-actions>button) .vbot-avatar{height:66px}#vbot-panel:has(#vbot-brain-actions>button) .vbot-avatar svg{height:60px;width:60px}}
+@media(prefers-reduced-motion:reduce){.vbot-highlight{scroll-behavior:auto!important}}
