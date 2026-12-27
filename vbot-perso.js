@@ -2,26 +2,45 @@
    S'ajoute à vbot.js (panneau et messages inchangés). */
 (() => {
   "use strict";
-  const robot = `<svg class="rb" viewBox="0 0 120 140" aria-hidden="true">
+  /* u rend les dégradés uniques : le robot est dessiné deux fois (sur la page et dans la bulle). */
+  const robot = u => `<svg class="rb" viewBox="0 0 120 140" aria-hidden="true">
+<defs>
+<linearGradient id="rbW${u}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".55" stop-color="#eef2f7"/><stop offset="1" stop-color="#bcc8d6"/></linearGradient>
+<linearGradient id="rbG${u}" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="96" y2="0"><stop stop-color="#33e1ff"/><stop offset="1" stop-color="#5cf58a"/></linearGradient>
+</defs>
 <ellipse class="rb-shadow" cx="60" cy="133" rx="30" ry="5"/>
 <g class="rb-all">
-  <g class="rb-leg rb-legL"><path d="M50 101v22" stroke="#066049" stroke-width="8" stroke-linecap="round"/><path d="M37 130q1-8 13-8q8 0 8 8z" fill="#ffb020"/></g>
-  <g class="rb-leg rb-legR"><path d="M70 101v22" stroke="#066049" stroke-width="8" stroke-linecap="round"/><path d="M62 130q0-8 8-8q12 0 13 8z" fill="#ffb020"/></g>
-  <g class="rb-arm rb-armL"><path d="M33 76Q19 80 17 93" fill="none" stroke="#066049" stroke-width="7" stroke-linecap="round"/><circle cx="17" cy="95" r="7" fill="#ffb020"/></g>
-  <g class="rb-arm rb-armR"><path d="M87 76Q101 80 103 93" fill="none" stroke="#066049" stroke-width="7" stroke-linecap="round"/><circle cx="103" cy="95" r="7" fill="#ffb020"/></g>
-  <rect x="32" y="67" width="56" height="37" rx="11" fill="#0c8f6b"/>
-  <path d="M48 67v37" stroke="#066049" stroke-width="3"/><path d="M60 78l6 14 7-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g class="rb-leg rb-legL"><path d="M50 101v20" stroke="#232a36" stroke-width="10" stroke-linecap="round"/><path d="M39 123q0-10 10-10t10 10v3q0 6-10 6t-10-6z" fill="url(#rbW${u})" stroke="#9aa9bc"/></g>
+  <g class="rb-leg rb-legR"><path d="M70 101v20" stroke="#232a36" stroke-width="10" stroke-linecap="round"/><path d="M61 123q0-10 10-10t10 10v3q0 6-10 6t-10-6z" fill="url(#rbW${u})" stroke="#9aa9bc"/></g>
+  <path d="M60 62c19 0 27 12 27 25c0 14-12 22-27 22S33 101 33 87c0-13 8-25 27-25z" fill="url(#rbW${u})" stroke="#9aa9bc"/>
+  <path d="M38 99q22 9 44 0" fill="none" stroke="#b6c3d3"/>
+  <rect x="47" y="73" width="26" height="24" rx="10" fill="#0d121a" stroke="#c3cedc" stroke-width="1.5"/>
+  <path d="M53 80l7 11 7-11" fill="none" stroke="#5cf58a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <g class="rb-head">
-    <rect x="27" y="23" width="66" height="44" rx="16" fill="#0c8f6b"/>
-    <rect x="34" y="31" width="52" height="30" rx="11" fill="#10151f"/>
-    <g class="rb-eyes"><circle cx="49" cy="44" r="6" fill="#7dffd0"/><circle cx="71" cy="44" r="6" fill="#7dffd0"/></g>
-    <g class="rb-shut" fill="none" stroke="#7dffd0" stroke-width="3" stroke-linecap="round"><path d="M43 45q6 4 12 0M65 45q6 4 12 0"/></g>
-    <path class="rb-mouth" d="M53 54q7 5 14 0" fill="none" stroke="#7dffd0" stroke-width="3" stroke-linecap="round"/>
-    <g class="rb-roof"><path d="M25 26L33 9h54l8 17z" fill="#fff"/><path d="M33 9h11l-4 17H25zM55 9h11l1 17H53zM76 9h11l8 17H80z" fill="#ff6b3d"/><path d="M25 26q7 9 14 0q7 9 14 0q7 9 14 0q7 9 14 0q7 9 14 0z" fill="#ff6b3d"/></g>
+    <path d="M67 1c3 9 9 11 17 17c10 7 17 16 17 28c0 17-17 24-41 24S19 63 19 46c0-17 14-28 29-32c8-2 14-6 19-13z" fill="url(#rbW${u})" stroke="#9aa9bc" stroke-width="1.2"/>
+    <path d="M48 15q-5 8-4 12M84 19q-6 4-7 9" fill="none" stroke="#c3cedc"/>
+    <ellipse cx="20" cy="45" rx="7" ry="11" fill="url(#rbW${u})" stroke="#9aa9bc"/><ellipse cx="18.5" cy="45" rx="3.5" ry="7" fill="none" stroke="#33e1ff" stroke-width="2.5"/>
+    <ellipse cx="100" cy="45" rx="6" ry="11" fill="url(#rbW${u})" stroke="#9aa9bc"/><ellipse cx="101.5" cy="45" rx="2.5" ry="7" fill="none" stroke="#5cf58a" stroke-width="2.5"/>
+    <path d="M27 45c0-13 9-20 21-20c8 0 9 6 17 6c6 0 9-3 16-2c9 1 13 8 13 17c0 12-12 18-34 18S27 57 27 45z" fill="#0a0f16" stroke="url(#rbG${u})" stroke-width="3"/>
+    <g class="rb-eyes" fill="none" stroke-width="4" stroke-linecap="round">
+      <path class="rb-wink" d="M39 47q7-10 14 0" stroke="#33e1ff"/>
+      <ellipse class="rb-open" cx="46" cy="44" rx="6" ry="7" stroke="#33e1ff"/>
+      <ellipse cx="74" cy="44" rx="6.5" ry="7.5" stroke="#5cf58a"/>
+    </g>
+    <g class="rb-shut" fill="none" stroke-width="3.5" stroke-linecap="round"><path d="M39 45q7 5 14 0" stroke="#33e1ff"/><path d="M67 45q7 5 14 0" stroke="#5cf58a"/></g>
+    <path class="rb-mouth" d="M54 54q6 4 12 0" fill="none" stroke="#45ecc4" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g class="rb-arm rb-armL">
+    <circle cx="33" cy="77" r="6" fill="#232a36"/><path d="M31 78Q22 82 19 91" fill="none" stroke="url(#rbW${u})" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="17" cy="95" r="7" fill="url(#rbW${u})" stroke="#9aa9bc"/><g fill="#232a36"><circle cx="12" cy="100" r="2.6"/><circle cx="17" cy="103" r="2.6"/><circle cx="22" cy="101" r="2.6"/></g>
+  </g>
+  <g class="rb-arm rb-armR">
+    <circle cx="87" cy="77" r="6" fill="#232a36"/><path d="M89 78Q98 82 101 91" fill="none" stroke="url(#rbW${u})" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="103" cy="95" r="7" fill="url(#rbW${u})" stroke="#9aa9bc"/><g fill="#232a36"><circle cx="98" cy="101" r="2.6"/><circle cx="103" cy="103" r="2.6"/><circle cx="108" cy="100" r="2.6"/></g>
   </g>
 </g>
-<g class="rb-z" fill="#8b5cf6" font-weight="800" font-family="sans-serif"><text x="92" y="30" font-size="16">z</text><text x="103" y="17" font-size="12">z</text></g>
-<g class="rb-stars" fill="#ffb020"><path d="M12 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M105 46l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M98 6l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
+<g class="rb-z" fill="#8b5cf6" font-weight="800" font-family="sans-serif"><text x="96" y="20" font-size="16">z</text><text x="107" y="7" font-size="12">z</text></g>
+<g class="rb-stars" fill="#ffb020"><path d="M12 12l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M111 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M100 4l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
 </svg>`;
   /* Sa maison, toujours visible dans son coin. */
   const house = `<svg viewBox="0 0 80 84" aria-hidden="true">
@@ -198,8 +217,8 @@
     const avatar = document.querySelector("#vbot-panel .vbot-avatar");
     if (!dock || !avatar || dock.classList.contains("vbot-perso")) return;
     dock.classList.add("vbot-perso");
-    dock.innerHTML = robot;
-    avatar.innerHTML = robot;
+    dock.innerHTML = robot("d");
+    avatar.innerHTML = robot("a");
     const inPanel = avatar.querySelector(".rb");
     const mood = m => { inPanel.dataset.mood = m || "happy"; };
     /* Chaque nouveau message (quelle que soit son origine) donne une attitude au robot. */

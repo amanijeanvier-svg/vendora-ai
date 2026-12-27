@@ -11,6 +11,11 @@
 .rb-legL{transform-origin:50px 101px}.rb-legR{transform-origin:70px 101px}
 .rb-eyes{transform-origin:60px 44px;animation:rb-blink 4.2s infinite}
 .rb-shut,.rb-z,.rb-stars{display:none}
+/* Clin d'œil au repos, les deux yeux ouverts quand il se passe quelque chose ; bouche seulement s'il s'inquiète. */
+.rb-open,.rb-mouth{display:none}
+.is-walk .rb-open,.is-held .rb-open,.is-look .rb-open,.is-worry .rb-open,.is-jump .rb-open,.rb[data-mood="worried"] .rb-open,.rb[data-mood="serious"] .rb-open,.rb[data-mood="annoyed"] .rb-open,.rb[data-mood="thinking"] .rb-open{display:inline}
+.is-walk .rb-wink,.is-held .rb-wink,.is-look .rb-wink,.is-worry .rb-wink,.is-jump .rb-wink,.rb[data-mood="worried"] .rb-wink,.rb[data-mood="serious"] .rb-wink,.rb[data-mood="annoyed"] .rb-wink,.rb[data-mood="thinking"] .rb-wink{display:none}
+.is-worry .rb-mouth,.rb[data-mood="worried"] .rb-mouth,.rb[data-mood="annoyed"] .rb-mouth,.rb[data-mood="serious"] .rb-mouth{display:inline}
 .is-walk .rb-legL{animation:rb-step .36s ease-in-out infinite}.is-walk .rb-legR{animation:rb-step .36s ease-in-out infinite reverse}
 .is-walk .rb-all{animation:rb-bump .18s ease-in-out infinite;transform:rotate(5deg)}
 .is-walk.to-left .rb-all{animation-name:rb-bumpL}
@@ -63,7 +68,7 @@ body:has(textarea:focus) #vbot-niche{display:none}
 @keyframes rb-bump{0%,100%{transform:rotate(7deg)}50%{transform:rotate(7deg) translateY(-3px)}}
 @keyframes rb-bumpL{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(-7deg) translateY(-3px)}}
 @keyframes rb-swing{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(22deg)}}
-@keyframes rb-wave{0%,100%{transform:rotate(-105deg)}50%{transform:rotate(-145deg)}}
+@keyframes rb-wave{0%,100%{transform:rotate(-80deg)}50%{transform:rotate(-112deg)}}
 @keyframes rb-tilt{50%{transform:rotate(-9deg)}}
 @keyframes rb-jump{0%,100%{transform:none}15%{transform:scale(1.1,.86)}50%{transform:translateY(-34px) scale(.95,1.08)}85%{transform:scale(1.12,.85)}}
 @keyframes rb-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}

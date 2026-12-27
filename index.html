@@ -747,6 +747,7 @@ body.buyer-mode{overflow:hidden}
 .bz-menu-panel{width:min(320px,86vw);height:100%;background:#fff;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;box-shadow:-8px 0 30px #0003}
 .bz-mitem{border:0;background:none;text-align:left;padding:13px 10px;border-radius:10px;font-size:15px;font-weight:600;color:inherit}.bz-mitem:active{background:#ecebf6}
 .bz-mitem[hidden]{display:none}.bz-msep{height:1px;background:var(--border);margin:10px 0}.bz-mnote{font-size:12px;color:var(--muted);margin:2px 10px}
+.bz-sellbtn{border:0;background:var(--primary);color:#fff;border-radius:11px;padding:10px 13px;font-size:13px;font-weight:800;white-space:nowrap}
 .bz-mitem.sell{color:var(--primary)}.bz-sell{font-weight:600;opacity:.8}
 .bz-footer{text-align:center;font-size:12px;color:var(--muted);margin-top:34px;padding-top:14px;border-top:1px solid var(--border)}
 .bz-footer a{color:var(--primary);font-weight:700;text-decoration:none}
@@ -844,7 +845,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 
 <!-- ÉCRAN DE CONNEXION / INSCRIPTION VENDEUR -->
 <div class="auth-screen" id="authScreen">
-  <div class="auth-wrap choose" id="authWrap">
+  <div class="auth-wrap" id="authWrap">
     <div class="auth-brand">
       <div class="logo-icon">V</div>
       <div>
@@ -908,7 +909,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
       </div>
     </div>
 
-    <a class="auth-market" href="#m"><span class="emo">🛍️</span><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg> Je suis acheteur : parcourir la marketplace</a>
+    <a class="auth-market" href="#m"><span class="emo">🛍️</span><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg> Retour au marché</a>
     <p class="auth-foot" style="margin-top:10px"><a href="#m/legal/confidentialite">Confidentialité</a> · <a href="#m/legal/conditions">Conditions</a> · <a href="#m/aide">Aide</a></p>
     <p class="auth-foot">Chaque vendeur dispose de son propre espace. Vos produits, commandes et clients ne sont jamais mélangés avec ceux d'un autre compte.</p>
   </div>
@@ -1890,6 +1891,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
     <div class="bz-bar">
       <button type="button" class="bz-brand" data-bz="home"><i>V</i> VENDORA</button>
       <div class="bz-actions">
+        <button type="button" class="bz-sellbtn" id="bzSellTop" data-bz="sell">Vendre</button>
         <button type="button" class="bz-iconbtn" data-bz="cart" aria-label="Panier"><span class="emo">🛒</span><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span class="bz-count" id="bzCartCount" hidden>0</span></button>
         <button type="button" class="bz-iconbtn" data-bz="menu" aria-label="Menu"><span class="emo">☰</span><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
@@ -4697,6 +4699,7 @@ function openSpaceFor(user) {
   }
 
   document.body.classList.remove("auth-locked");
+  bzUpdateSellTop();
   updateAccountUI();
   showPage("dashboard");
   window.VendoraAbo?.init({ client: sb, getStore: () => cloudStore });
@@ -4803,6 +4806,7 @@ async function initAuth() {
       applySession(result.session);
     } else {
       handleSignedOut();
+      if (entryIsPlainVisit() && !AUTH_URL_ERROR && !AUTH_JUST_CONFIRMED) bzGo("#m");
     }
   } catch (error) {
     console.error("Lecture de session impossible :", error);
@@ -7017,6 +7021,7 @@ function bzRender() {
   if (searchBox) searchBox.hidden = !["home", "store"].includes(route.name);
   const back = document.getElementById("bzSellerLink");
   if (back) back.textContent = currentUser ? "Mon espace vendeur" : "Vendre sur VENDORA";
+  bzUpdateSellTop();
   bzUpdateCartBadge();
 
   if (bz.loading && !bz.loaded) { main.innerHTML = '<p class="bz-empty">Chargement des produits…</p>'; return; }
@@ -7299,10 +7304,20 @@ function openMarketplacePublic() {
   bzGo("#m");
 }
 
+function bzUpdateSellTop() {
+  const top = document.getElementById("bzSellTop");
+  if (top) top.textContent = currentUser ? "Mon espace" : "Vendre";
+}
+
 function closeMarketplacePublic() {
+  let returning = false;
+  try { returning = localStorage.getItem("vendora_entry") === "sell"; } catch (error) { /* ignoré */ }
+  /* Première visite côté vendeur : on propose directement la création de compte. */
+  if (!currentUser && !passwordRecovery) authSwitch(returning ? "login" : "signup");
   entryRemember("sell");
   entryShowSell();
-  history.replaceState(null, "", location.pathname + location.search);
+  /* pushState : le bouton « retour » du téléphone ramène au marché. */
+  if (location.hash) history.pushState(null, "", location.pathname + location.search);
   bzRender();
 }
 
@@ -7610,13 +7625,17 @@ function entryChoose(mode) {
   entryShowSell();
 }
 
-// Un vendeur qui a déjà choisi « vendre » (ou qui revient d'un e-mail de confirmation)
-// retrouve directement la connexion ; un nouveau visiteur voit le choix.
+// Le site s'ouvre sur le marché, comme une boutique. Restent sur l'espace vendeur :
+// un vendeur déjà connecté et un retour depuis un e-mail (confirmation, mot de passe).
+function entryIsPlainVisit() {
+  return !location.hash && !/[?&](code|type|error|error_code)=/.test(location.search);
+}
+
 function entryInit() {
-  let saved = null;
-  try { saved = localStorage.getItem("vendora_entry"); } catch (error) { /* ignoré */ }
-  const hash = location.hash || "";
-  if (saved === "sell" || (hash && !/^#m(\/|$)/.test(hash))) entryShowSell();
+  entryShowSell();
+  let signedIn = false;
+  try { signedIn = Object.keys(localStorage).some(key => /^sb-.+-auth-token/.test(key)); } catch (error) { /* ignoré */ }
+  if (entryIsPlainVisit() && !signedIn) history.replaceState(null, "", location.pathname + location.search + "#m");
 }
 
 /* -------- Application installable (PWA) -------- */
