@@ -39,7 +39,7 @@
   const POSES = ["walk", "wave", "jump", "spin", "dance", "sleep", "party", "worry", "look", "held"];
   const CONTROLS = "button,a[href],input,select,textarea,[role=button],[data-bz]";
   const REST = 10000; // sans action pendant ce temps, il est « fatigué » et rentre dans sa niche
-  let pinned = false, dock, pose = "", poseTimer = 0, restTimer = 0, liveTimer = 0, followTimer = 0, x = 0, y = 0, dragging = false, lastFollow = 0;
+  let thinkTimer = 0, pinned = false, dock, pose = "", poseTimer = 0, restTimer = 0, liveTimer = 0, followTimer = 0, x = 0, y = 0, dragging = false, lastFollow = 0;
 
   function act(name, ms) {
     if (!dock) return;
@@ -52,6 +52,13 @@
     if (ms) poseTimer = setTimeout(() => act(""), ms);
   }
 
+  /* Le petit nuage « … » : seulement un instant, pendant que l'utilisateur fait une action. */
+  function think(on) {
+    clearTimeout(thinkTimer);
+    if (!dock) return;
+    dock.classList.toggle("is-thinking", on !== false);
+    if (on !== false) thinkTimer = setTimeout(() => dock.classList.remove("is-thinking"), 1800);
+  }
   /* x, y = écart par rapport à sa place (la boîte, en bas à droite). */
   function place(nx, ny, ms) {
     dock.style.transition = ms ? "transform " + ms + "ms linear" : "none";
@@ -139,6 +146,7 @@
     const home = homeRect();
     if (!home.width) return rest();
     dock.classList.remove("is-away");
+    think(false);
     walkTo({ left: home.left, top: home.top });
     clearTimeout(liveTimer);
     liveTimer = setTimeout(() => {
@@ -232,6 +240,7 @@
       const el = e.target.closest && e.target.closest(CONTROLS);
       if (!el || el.closest("#vbot-root") || Date.now() - lastFollow < 700) return;
       lastFollow = Date.now();
+      think();
       follow(el);
     }, true);
     document.addEventListener("focusin", e => {

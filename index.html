@@ -638,6 +638,15 @@ body.buyer-mode{overflow:hidden}
 .bz-store-card small{color:var(--muted);font-size:12px}
 .bz-store-logo{width:44px;height:44px;border-radius:13px;background:var(--primary-light);color:var(--primary);display:grid;place-items:center;font-weight:800;font-size:18px;flex:0 0 auto}
 .bz-store-logo.big{width:64px;height:64px;font-size:26px;border-radius:18px;margin-bottom:8px}
+.has-logo-slot{position:relative;overflow:hidden}
+.store-logo-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.store-banner{display:flex;align-items:center;gap:14px}
+.store-banner .store-banner-logo{width:64px;height:64px;border-radius:18px;background:#fff;color:#5b4bc4;display:grid;place-items:center;font-weight:800;font-size:26px;flex:0 0 auto}
+.logo-field{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo-field .bz-store-logo{width:72px;height:72px;font-size:28px;border-radius:20px;border:1px solid var(--border)}
+.logo-field-actions{display:flex;gap:8px;flex-wrap:wrap}
+#logoCanvas{display:block;width:min(280px,100%);aspect-ratio:1;margin:0 auto;border-radius:26%;border:2px solid var(--border);background:#fff;touch-action:none;cursor:grab}
+#logoZoom{width:100%;margin-top:14px}
 .bz-store-head{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
 .bz-store-head h1{margin:0 0 6px}
 .bz-store-head p{font-size:13px;margin-bottom:6px;line-height:1.5}
@@ -1354,6 +1363,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 
         <div class="store-preview panel">
           <div class="store-banner">
+            <div class="store-banner-logo has-logo-slot" id="storeBannerLogo" aria-hidden="true">V</div>
             <div>
               <h2 id="storeBannerName">Ma boutique</h2>
               <p id="storeBannerDescription">Bienvenue dans notre boutique.</p>
@@ -1361,6 +1371,18 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
           </div>
 
           <div class="store-form">
+            <div class="form-group">
+              <label>Logo de la boutique</label>
+              <div class="logo-field">
+                <div class="bz-store-logo has-logo-slot" id="storeLogoPreview" aria-hidden="true">V</div>
+                <div class="logo-field-actions">
+                  <button type="button" class="btn btn-outline btn-small" id="logoPick">📷 Choisir une photo</button>
+                  <button type="button" class="btn btn-outline btn-small" id="logoRemove" hidden>Retirer</button>
+                </div>
+              </div>
+              <input type="file" id="logoFile" accept="image/*" hidden>
+              <small class="helper-text">Sans logo, la première lettre du nom est affichée.</small>
+            </div>
             <div class="form-group">
               <label for="storeName">Nom de la boutique</label>
               <input id="storeName" type="text" placeholder="Nom de votre boutique">
@@ -1571,6 +1593,31 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 <!-- FIN DE .app -->
 
 <!-- MODALE PRODUIT -->
+<div class="modal" id="confirmedModal">
+  <div class="modal-content" style="width:min(380px,100%);text-align:center">
+    <div style="font-size:54px;line-height:1">✅</div>
+    <h2 style="font-size:22px;margin:12px 0">E-mail confirmé !</h2>
+    <p style="font-size:16px;line-height:1.5;margin-bottom:18px">Bienvenue sur VENDORA AI. Vous êtes connecté. Commencez par remplir votre boutique.</p>
+    <button type="button" class="btn btn-primary" style="width:100%;font-size:17px;padding:14px" onclick="closeModal('confirmedModal'); navigate('store')">Ouvrir ma boutique</button>
+  </div>
+</div>
+
+<div class="modal" id="logoModal">
+  <div class="modal-content" style="width:min(380px,100%)">
+    <div class="modal-header">
+      <h2>Cadrer le logo</h2>
+      <button type="button" class="modal-close" onclick="closeModal('logoModal')" aria-label="Fermer">×</button>
+    </div>
+    <canvas id="logoCanvas" width="512" height="512" aria-label="Aperçu du logo : glissez pour déplacer"></canvas>
+    <input type="range" id="logoZoom" min="1" max="4" step="0.01" value="1" aria-label="Agrandir">
+    <p class="helper-text">Glissez l'image avec le doigt. Utilisez la barre pour agrandir.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeModal('logoModal')">Annuler</button>
+      <button type="button" class="btn btn-primary" id="logoSave">Valider ce logo</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="productModal">
   <div class="modal-content">
     <div class="modal-header">
@@ -3543,8 +3590,30 @@ function updateStorePreview() {
   setText("storeBannerName", store.name || "Ma boutique");
   setText("storeBannerDescription", store.description || "Bienvenue dans notre boutique.");
   setText("sidebarName", store.name || "Ma boutique");
-  setText("sidebarAvatar", (store.name || "V").trim().charAt(0).toUpperCase() || "V");
+  renderStoreLogos();
 }
+
+/* Lettre du nom, recouverte par le logo quand la boutique en a un. */
+function storeLogoInner(name, url) {
+  const letter = escapeHTML(String(name || "").trim().charAt(0).toUpperCase() || "V");
+  const src = safeImage(url);
+  return letter + (src ? `<img class="store-logo-img" src="${escapeHTML(src)}" alt="">` : "");
+}
+function renderStoreLogos() {
+  const store = data.store || defaultData.store;
+  ["sidebarAvatar", "storeBannerLogo", "storeLogoPreview"].forEach(id => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.classList.add("has-logo-slot");
+    box.innerHTML = storeLogoInner(store.name, store.logoUrl);
+  });
+  const remove = document.getElementById("logoRemove");
+  if (remove) remove.hidden = !safeImage(store.logoUrl);
+}
+/* Photo introuvable ou réseau coupé : on revient à la lettre. */
+document.addEventListener("error", event => {
+  if (event.target && event.target.classList && event.target.classList.contains("store-logo-img")) event.target.remove();
+}, true);
 
 async function saveStore() {
   if (!cloudReady || !cloudStore) {
@@ -4189,6 +4258,9 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ol3ajRXNYO-Pfl60cGNVew_VrRfpdTw
 /* Arrivée par le lien « mot de passe oublié » : lu avant que Supabase efface l'adresse. */
 let passwordRecovery = new URLSearchParams(String(location.hash || "").replace(/^#/, "")).get("type") === "recovery";
 
+/* Retour depuis l'e-mail de confirmation (lu avant que Supabase ne nettoie l'adresse). */
+let AUTH_JUST_CONFIRMED = /(^#|&)type=signup(&|$)/.test(String(location.hash || ""));
+
 const AUTH_URL_ERROR = (function () {
   try {
     const params = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
@@ -4659,6 +4731,10 @@ function applySession(session) {
     return;
   }
   openSpaceFor(user);
+  if (AUTH_JUST_CONFIRMED) {
+    AUTH_JUST_CONFIRMED = false;
+    openModal("confirmedModal");
+  }
 }
 
 function handleSignedOut() {
@@ -4855,6 +4931,7 @@ function applyCloudStore(row) {
     deliveryFee: Math.max(0, toNumber(row.delivery_fee)),
     freeDeliveryAbove: row.free_delivery_above == null ? "" : toNumber(row.free_delivery_above),
     deliveryInfo: row.delivery_info || "",
+    logoUrl: row.logo_url || "",
     acceptedPayments: Array.isArray(row.accepted_payments) && row.accepted_payments.length ? row.accepted_payments : ["cash_on_delivery"],
     deliveryMethods: Array.isArray(row.delivery_payment_methods) && row.delivery_payment_methods.length ? row.delivery_payment_methods : ["cash"]
   };
@@ -6583,7 +6660,7 @@ function bzStoreCard(s) {
   const count = bz.products.filter(p => p.storeId === s.id).length;
   return `
     <button type="button" class="bz-store-card" data-bz="store" data-v="${escapeHTML(s.slug)}">
-      <div class="bz-store-logo">${escapeHTML((s.name || "?").charAt(0).toUpperCase())}</div>
+      <div class="bz-store-logo has-logo-slot">${storeLogoInner(s.name, s.logo_url)}</div>
       <div><strong>${escapeHTML(s.name)}</strong><small>${escapeHTML(s.city || "")}${s.city ? " · " : ""}${count} produit(s)</small>${bzStoreRatingHTML(s.id)}${window.VendoraGrades ? window.VendoraGrades.meta(bz.gradeById[s.id]) : ""}</div>
     </button>`;
 }
@@ -6595,7 +6672,7 @@ function bzStoreView(slug) {
   return `
     <button type="button" class="bz-back" data-bz="home">‹ Marketplace</button>
     <section class="bz-store-head">
-      <div class="bz-store-logo big">${escapeHTML((store.name || "?").charAt(0).toUpperCase())}</div>
+      <div class="bz-store-logo big has-logo-slot">${storeLogoInner(store.name, store.logo_url)}</div>
       <h1>${escapeHTML(store.name)}</h1>
       ${window.VendoraGrades ? window.VendoraGrades.meta(bz.gradeById[store.id]) : ""}
       ${bzStoreRatingHTML(store.id)}
@@ -7628,6 +7705,7 @@ if (document.readyState === "loading") {
 <script src="vendora-categories.js" defer></script>
 <script src="vendora-assistant.js" defer></script>
 <script src="vendora-studio.js" defer></script>
+<script src="vendora-logo.js" defer></script>
 <script src="vbot-coach.js" defer></script>
 <script src="vbot-vendora.js" defer></script>
 <script src="vbot-perso.js" defer></script>

@@ -32,8 +32,10 @@
 #vbot-panel #vbot-brain-form{margin-top:8px;gap:6px}
 #vbot-panel #vbot-brain-form[hidden]{display:none}
 #vbot-panel #vbot-brain-input{background:#fff;color:#151a21;border:1px solid #aab3c0;padding:8px 10px}
-/* Un petit nuage « … » signale qu'il a gardé quelque chose à dire. */
-#vbot-root.vbot-kept #vbot-dock::after,#vbot-root.vbot-kept #vbot-niche::after{content:"…";position:absolute;top:-8px;left:-8px;background:#fff;color:#151a21;border:2px solid #151a21;border-radius:50%;width:24px;height:24px;font:900 15px/16px sans-serif;text-align:center;pointer-events:none}
+/* Nuage « … » : uniquement quand il réfléchit à une action en cours. Jamais quand il dort ou parle. */
+#vbot-dock.vbot-perso.is-thinking:not(.is-boxed):not(.is-sleep):not(.is-open):not(.is-held)::after{content:"…";position:absolute;top:-10px;left:-10px;background:#fff;color:#151a21;border:2px solid #151a21;border-radius:50%;width:24px;height:24px;font:900 15px/16px sans-serif;text-align:center;pointer-events:none;animation:vbot-think .6s ease-in-out infinite alternate}
+@keyframes vbot-think{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){#vbot-dock.is-thinking::after{animation:none!important}}
 /* Menu complet : deux choix par ligne pour que tout se voie d'un coup. */
 #vbot-panel #vbot-brain-actions:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
 #vbot-panel #vbot-brain-actions:has(button:nth-child(4)) button{border-radius:14px;text-align:center;padding:5px 7px;font-size:12.5px}
