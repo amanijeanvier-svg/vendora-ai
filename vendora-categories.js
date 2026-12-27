@@ -4,6 +4,7 @@
   "use strict";
   const GROUPS = [
     ["Mode", ["Vêtements", "Chaussures", "Sacs", "Accessoires", "Bijoux et montres", "Lunettes", "Pagnes et tissus"]],
+    ["Nourriture", ["Vivres (igname, riz, attiéké)", "Fruits et légumes", "Plats cuisinés", "Poissons et viandes", "Épices et condiments", "Pâtisseries et douceurs", "Boissons", "Alimentation et boissons"]],
     ["Beauté et santé", ["Beauté et cosmétiques", "Parfums", "Cheveux et perruques", "Hygiène et bien-être"]],
     ["Téléphones et informatique", ["Téléphones et tablettes", "Ordinateurs", "Accessoires téléphone et informatique"]],
     ["TV, son et jeux", ["Télévisions", "Audio et son", "Jeux vidéo et consoles", "Photo et caméras"]],
@@ -11,7 +12,7 @@
     ["Maison", ["Meubles", "Décoration", "Cuisine et vaisselle", "Literie et linge de maison", "Outils et bricolage", "Énergie et solaire"]],
     ["Enfants", ["Bébé et puériculture", "Jouets", "Vêtements enfants"]],
     ["Culture et loisirs", ["Livres", "Fournitures scolaires et bureau", "Sport et fitness", "Instruments de musique", "Art et artisanat"]],
-    ["Autres rayons", ["Alimentation et boissons", "Auto et moto", "Animaux", "Jardin et agriculture"]]
+    ["Autres rayons", ["Auto et moto", "Animaux", "Jardin et agriculture"]]
   ];
   const ALL = GROUPS.flatMap(g => g[1]);
   const CUSTOM = "__autre";

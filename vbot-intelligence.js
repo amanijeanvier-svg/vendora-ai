@@ -424,7 +424,7 @@
     wrap("shopIncomplete", detail => show("Ta boutique n'est pas complète. " + (detail?.message || "Certaines informations sont manquantes."), [{ label: "Compléter ma boutique", primary: true, run: inspectStore }, { label: "Plus tard", run: () => window.VBot.close() }], "thinking"));
     wrap("subscriptionExpired", () => show("VENDORA signale que ton abonnement a expiré. Consulte les informations et les possibilités de renouvellement.", [{ label: "Voir mon abonnement", primary: true, run: () => runSellerAction("subscription") }] , "serious"));
     wrap("paymentPending", () => show("Le paiement est toujours en attente de confirmation. Ne le considère pas comme payé avant la confirmation de VENDORA.", role() === "seller" ? [{ label: "Voir mon abonnement", primary: true, run: () => runSellerAction("subscription") }] : [{ label: "Revenir à mon panier", primary: true, run: () => runBuyerAction("cart") }], "thinking"));
-    wrap("technicalError", () => show("VENDORA a signalé un problème technique. Je ne peux pas confirmer que l'opération a abouti. Vérifie l'état affiché avant de recommencer.", role() === "seller" ? [{ label: "Ouvrir les diagnostics", primary: true, run: () => { navigateSeller("settings"); later(() => focusTarget('#page-settings button[onclick="runDiagnostics()"]'), 180); } }] : [], "worried"));
+    wrap("technicalError", () => show("VENDORA a signalé un problème technique. Je ne peux pas confirmer que l'opération a abouti. Vérifie l'état affiché avant de recommencer.", [], "worried"));
     events.__brainWrapped = true;
     const vendor = window.vbotVendora;
     if (vendor && !vendor.__brainWrapped) {

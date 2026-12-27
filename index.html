@@ -1561,7 +1561,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
           <button class="btn btn-primary" onclick="saveSettings()">Enregistrer les paramètres</button>
         </div>
 
-        <div class="panel settings-panel">
+        <div class="panel settings-panel" id="diagPanel" style="display:none">
           <h2>Vérifier la configuration</h2>
           <p class="small-note" style="margin-bottom:12px">Teste, sans rien modifier, que les scripts SQL sont installés et que les protections de sécurité sont actives.</p>
           <button class="btn btn-primary" onclick="runDiagnostics()">🔍 Lancer la vérification</button>
@@ -2312,6 +2312,7 @@ function showPage(name) {
 
   const target = document.getElementById("page-" + name);
   if (target) target.classList.add("active");
+  if (name === "settings") showOwnerTools();
 
   document.querySelectorAll("[data-page]").forEach(link => {
     link.classList.toggle("active", link.dataset.page === name);
@@ -2837,6 +2838,10 @@ async function saveProduct(event) {
   }
 }
 
+/* L'ordre compte : les libellés précis passent avant les mots généraux. */
+const BZ_ICONS = [[/vivres|igname|f[ée]culent|c[ée]r[ée]ale/i, "🍠"], [/fruit|l[ée]gume/i, "🥬"], [/\bplats?\b|repas/i, "🍲"], [/poisson|viande/i, "🐟"], [/[ée]pice|condiment/i, "🌶️"], [/p[âa]tiss|douceur|g[âa]teau/i, "🍰"], [/^boissons?$/i, "🥤"], [/accessoires? t[ée]l[ée]phone/i, "🔌"], [/t[ée]l[ée]phone|tablette/i, "📱"], [/ordinateur|informatique/i, "💻"], [/t[ée]l[ée]vision|\btv\b/i, "📺"], [/audio|\bson\b/i, "🔊"], [/jeux vid|console/i, "🎮"], [/photo|cam[ée]ra/i, "📷"], [/r[ée]frig|cong[ée]l/i, "🧊"], [/laver/i, "🧺"], [/fers? [àa] repasser/i, "♨️"], [/ventil|clim/i, "❄️"], [/cuisini|four\b|[ée]lectrom/i, "🍳"], [/meuble/i, "🛋️"], [/vaisselle|cuisine|d[ée]co|maison|literie/i, "🏠"], [/outil|brico/i, "🛠️"], [/[ée]nergie|solaire/i, "🔋"], [/b[ée]b[ée]|enfant|jouet|pu[ée]ricult/i, "🧸"], [/livre/i, "📚"], [/scolaire|papeterie|bureau/i, "✏️"], [/sport|fitness/i, "⚽"], [/musique|instrument/i, "🎸"], [/artisan|\bart\b/i, "🎨"], [/animaux/i, "🐾"], [/jardin|agri/i, "🌱"], [/auto|moto|v[ée]hicule/i, "🚗"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/bijou|montre/i, "💍"], [/parfum|beaut|cosm|soin|cheveu|perruque|hygi/i, "💄"], [/pagne|tissu|robe|v[êe]tement|mode|habit|tenue|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/\bsacs?\b/i, "👜"], [/accessoire|lunette/i, "🕶️"]];
+function bzCatIcon(c) { const m = BZ_ICONS.find(x => x[0].test(c)); return m ? m[1] : "🛍️"; }
+
 function renderProducts() {
   const container = document.getElementById("productsContainer");
   if (!container) return;
@@ -2864,7 +2869,7 @@ function renderProducts() {
     const lowBadge = product.stock <= limit ? " ⚠️ Stock bas" : "";
     return `
     <article class="product-card">
-      ${image ? `<img src="${image}" alt="${escapeHTML(product.name)}">` : '<div class="product-image-placeholder">👕</div>'}
+      ${image ? `<img src="${image}" alt="${escapeHTML(product.name)}">` : `<div class="product-image-placeholder">${bzCatIcon(product.category || "")}</div>`}
       <div class="product-card-body">
         <span class="product-category">${escapeHTML(product.category)}</span>
         <h3>${escapeHTML(product.name)}</h3>
@@ -3669,7 +3674,7 @@ async function saveStore() {
     if (error) throw error;
     cloudStore = row;
     applyCloudStore(row);
-    if (meansMissing) showToast("Boutique enregistrée, mais pas les moyens de paiement : la mise à jour Supabase 018 manque.", "error");
+    if (meansMissing) showToast("Boutique enregistrée, mais pas les moyens de paiement. Réessayez plus tard ou contactez le support VENDORA.", "error");
     else showToast("Informations de la boutique enregistrées.");
   } catch (error) {
     console.error("Enregistrement de la boutique impossible :", error);
@@ -3754,6 +3759,7 @@ function buildStorefrontHTML(items, phone) {
       id: product.id,
       name: product.name,
       category: product.category,
+      icon: bzCatIcon(product.category || ""),
       price: product.price,
       description: product.description || "",
       image: safeImage(product.image),
@@ -3823,7 +3829,7 @@ function render(q){
   list.forEach(function(p){
     var card = el("article", "card");
     if (p.image) { var img = document.createElement("img"); img.src = p.image; img.alt = p.name; card.appendChild(img); }
-    else { card.appendChild(el("div", "ph", "👕")); }
+    else { card.appendChild(el("div", "ph", p.icon || "🛍️")); }
     var body = el("div", "body");
     body.appendChild(el("h2", "", p.name));
     body.appendChild(el("div", "price", money(p.price)));
@@ -3906,7 +3912,7 @@ function renderMarketplace() {
       : "";
     return `
     <article class="product-card">
-      ${image ? `<img src="${image}" alt="${escapeHTML(product.name)}">` : '<div class="product-image-placeholder">👕</div>'}
+      ${image ? `<img src="${image}" alt="${escapeHTML(product.name)}">` : `<div class="product-image-placeholder">${bzCatIcon(product.category || "")}</div>`}
       <div class="product-card-body">
         <span class="product-category">${escapeHTML(product.category)}</span>
         <h3>${escapeHTML(product.name)}</h3>
@@ -4849,10 +4855,10 @@ function cloudErrorMessage(error) {
     return "Connexion impossible. Vérifiez votre accès Internet.";
   }
   if (code === "PGRST200" || code === "PGRST205" || code === "42P01" || code === "42703" || low.includes("could not find")) {
-    return "La base n'est pas à jour : un script SQL n'a pas encore été lancé. Ouvrez Paramètres > Vérifier la configuration.";
+    return "Cette fonction est momentanément indisponible. Réessayez plus tard ou contactez le support VENDORA.";
   }
   if (low.includes("bucket not found")) {
-    return "L'espace de stockage des photos n'existe pas encore (script 05c).";
+    return "L'envoi des photos est momentanément indisponible. Contactez le support VENDORA.";
   }
   if (code === "42501" || low.includes("row-level security") || low.includes("permission denied") || low.includes("not allowed")) {
     return "Action non autorisée sur ce compte.";
@@ -6454,7 +6460,7 @@ function bzToast(message) {
 function bzImg(product, cls) {
   return product.image
     ? `<img class="${cls}" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy">`
-    : `<div class="${cls} bz-noimg">👗</div>`;
+    : `<div class="${cls} bz-noimg">${bzCatIcon(product.category || "")}</div>`;
 }
 
 function bzGalleryHTML(p) {
@@ -6586,9 +6592,6 @@ function bzFilterSheet(open) {
   else if (!el.hidden) { const b = document.getElementById("bzFApply"); if (b) { const c = bzFilteredProducts(bz.filterStore).length; b.textContent = "Voir " + c + " produit" + (c > 1 ? "s" : ""); } }
 }
 
-/* L'ordre compte : les libellés précis passent avant les mots généraux. */
-const BZ_ICONS = [[/accessoires? t[ée]l[ée]phone/i, "🔌"], [/t[ée]l[ée]phone|tablette/i, "📱"], [/ordinateur|informatique/i, "💻"], [/t[ée]l[ée]vision|\btv\b/i, "📺"], [/audio|\bson\b/i, "🔊"], [/jeux vid|console/i, "🎮"], [/photo|cam[ée]ra/i, "📷"], [/r[ée]frig|cong[ée]l/i, "🧊"], [/laver/i, "🧺"], [/fers? [àa] repasser/i, "♨️"], [/ventil|clim/i, "❄️"], [/cuisini|four\b|[ée]lectrom/i, "🍳"], [/meuble/i, "🛋️"], [/vaisselle|cuisine|d[ée]co|maison|literie/i, "🏠"], [/outil|brico/i, "🛠️"], [/[ée]nergie|solaire/i, "🔋"], [/b[ée]b[ée]|enfant|jouet|pu[ée]ricult/i, "🧸"], [/livre/i, "📚"], [/scolaire|papeterie|bureau/i, "✏️"], [/sport|fitness/i, "⚽"], [/musique|instrument/i, "🎸"], [/artisan|\bart\b/i, "🎨"], [/animaux/i, "🐾"], [/jardin|agri/i, "🌱"], [/auto|moto|v[ée]hicule/i, "🚗"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/bijou|montre/i, "💍"], [/parfum|beaut|cosm|soin|cheveu|perruque|hygi/i, "💄"], [/pagne|tissu|robe|v[êe]tement|mode|habit|tenue|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/\bsacs?\b/i, "👜"], [/accessoire|lunette/i, "🕶️"]];
-function bzCatIcon(c) { const m = BZ_ICONS.find(x => x[0].test(c)); return m ? m[1] : "🛍️"; }
 /* Mode sombre : la photo d'un article de la catégorie, sinon une étiquette dessinée. */
 function bzCatPicture(c) {
   const p = bz.products.find(x => x.category === c && x.image);
@@ -7410,12 +7413,25 @@ async function openStockHistory(productId) {
     console.error(error);
     body.innerHTML = '<p class="bz-alert">' + escapeHTML(
       error && (error.code === "PGRST205" || error.code === "42P01")
-        ? "Le journal du stock n'est pas encore installé (scripts 07d et 07e)."
+        ? "L'historique du stock est momentanément indisponible."
         : cloudErrorMessage(error)) + "</p>";
   }
 }
 
 /* -------- Vérification automatique de la configuration (ne modifie rien) -------- */
+
+/* La vérification technique est réservée au propriétaire : un vendeur ne la voit jamais. */
+async function showOwnerTools() {
+  const panel = document.getElementById("diagPanel");
+  if (!panel) return;
+  panel.style.display = "none";
+  document.getElementById("diagList").innerHTML = "";
+  if (!sb || !currentUser) return;
+  try {
+    const { data: isOwner } = await sb.rpc("is_admin");
+    if (isOwner === true) panel.style.display = "";
+  } catch (e) { /* en cas de doute, le panneau reste caché */ }
+}
 
 async function runDiagnostics() {
   const box = document.getElementById("diagList");
