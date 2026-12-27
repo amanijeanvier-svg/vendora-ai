@@ -42,16 +42,31 @@
 <g class="rb-z" fill="#8b5cf6" font-weight="800" font-family="sans-serif"><text x="96" y="20" font-size="16">z</text><text x="107" y="7" font-size="12">z</text></g>
 <g class="rb-stars" fill="#ffb020"><path d="M12 12l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M111 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M100 4l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
 </svg>`;
-  /* Sa maison, toujours visible dans son coin. */
-  const house = `<svg viewBox="0 0 80 84" aria-hidden="true">
-<ellipse cx="40" cy="80" rx="36" ry="4" fill="rgba(0,0,0,.18)"/>
-<path d="M10 34h60v42q0 4-4 4H14q-4 0-4-4z" fill="#c9873f"/><path d="M10 48h60M10 63h60" stroke="#a86b2b" stroke-width="2"/>
-<path d="M25 80V58q0-15 15-15t15 15v22z" fill="#241a12"/>
-<g class="nc-in"><circle cx="34" cy="64" r="4" fill="#7dffd0"/><circle cx="46" cy="64" r="4" fill="#7dffd0"/></g>
-<g class="nc-shut" fill="none" stroke="#7dffd0" stroke-width="2.5" stroke-linecap="round"><path d="M30 64q4 3 8 0M42 64q4 3 8 0"/></g>
-<path d="M2 38L40 6l38 32q1 4-4 4H6q-5 0-4-4z" fill="#ff6b3d"/><path d="M28 16L20 42h10l5-31zM52 16l8 26H50l-5-31z" fill="#fff"/>
-<circle cx="40" cy="30" r="8" fill="#066049"/><path d="M36 27l4 7 4-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<g class="nc-z" fill="#8b5cf6" font-weight="800" font-family="sans-serif"><text x="62" y="20" font-size="13">z</text><text x="72" y="9" font-size="10">z</text></g>
+  /* Sa station de recharge, toujours visible dans son coin : un socle lumineux à anneaux. */
+  const house = `<svg class="st" viewBox="0 0 80 84" aria-hidden="true">
+<defs>
+<linearGradient id="stBeam" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#2fd8ff" stop-opacity=".55"/><stop offset="1" stop-color="#2fd8ff" stop-opacity="0"/></linearGradient>
+<linearGradient id="stMetal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2b4c78"/><stop offset="1" stop-color="#081426"/></linearGradient>
+</defs>
+<circle cx="40" cy="42" r="30" fill="#0b2545" opacity=".16"/>
+<g class="st-orbit" fill="none" stroke="#25c4f5"><circle cx="40" cy="42" r="30" stroke-width="1.8" stroke-dasharray="40 9 6 9"/><circle cx="40" cy="42" r="25" stroke-width=".8" stroke-dasharray="2 4" opacity=".8"/></g>
+<path class="st-beam" d="M19 68L12 18h56l-7 50z" fill="url(#stBeam)"/>
+<g class="st-panel"><rect x="0" y="21" width="17" height="14" rx="2.500" fill="#0a2142" stroke="#35d6ff" stroke-width="1"/><path d="M3 25h11M3 28h7M3 31h9" stroke="#7ee9ff" stroke-width="1.200"/></g>
+<g class="st-panel st-panel2"><rect x="63" y="14" width="17" height="14" rx="2.500" fill="#0a2142" stroke="#35d6ff" stroke-width="1"/><path d="M66 25v-4M70 25v-7M74 25v-5M77 25v-8" stroke="#5cf58a" stroke-width="1.800"/></g>
+<ellipse cx="40" cy="75" rx="37" ry="8" fill="url(#stMetal)"/>
+<ellipse cx="40" cy="72" rx="33" ry="7" fill="#0c1f3a" stroke="#35d6ff" stroke-width="2"/>
+<ellipse class="st-ring" cx="40" cy="71" rx="24" ry="4.800" fill="none" stroke="#8ff0ff" stroke-width="1.800"/>
+<ellipse class="st-core" cx="40" cy="70.500" rx="13" ry="2.600" fill="#bff8ff"/>
+<path d="M14 77h7M27 80h9M44 80h9M59 77h7" stroke="#5cf58a" stroke-width="1.600" stroke-linecap="round"/>
+<g class="st-logo"><path d="M32 35l8 14 8-14" fill="none" stroke="#2fd8ff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g class="st-bot">
+  <path d="M27 68q1-12 13-12t13 12q-13 5-26 0z" fill="#e8eef6" stroke="#9aa9bc"/>
+  <path d="M43 17c2 6 6 6 10 10c5 4 8 10 8 16c0 10-9 15-21 15s-21-5-21-15c0-10 8-16 17-19q5-1 7-7z" fill="#f4f7fb" stroke="#9aa9bc"/>
+  <path d="M24 42c0-8 5-11 12-11c5 0 5 3 9 3c3 0 5-2 8-1c4 1 6 4 6 9c0 8-7 11-18 11s-17-3-17-11z" fill="#0a0f16" stroke="#33e1ff" stroke-width="1.800"/>
+</g>
+<g class="nc-in" fill="none" stroke-width="2.200"><circle cx="34" cy="43" r="3.500" stroke="#33e1ff"/><circle cx="48" cy="43" r="3.500" stroke="#5cf58a"/></g>
+<g class="nc-shut" fill="none" stroke-width="2.200" stroke-linecap="round"><path d="M30 43q4 3 8 0" stroke="#33e1ff"/><path d="M44 43q4 3 8 0" stroke="#5cf58a"/></g>
+<g class="nc-z" fill="#a78bfa" font-weight="800" font-family="sans-serif"><text x="62" y="47" font-size="13">z</text><text x="71" y="37" font-size="10">z</text></g>
 </svg>`;
   let niche, inTimer = 0;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -274,7 +289,7 @@
     addEventListener("resize", () => { pinned = false; place(0, 0, 0); follow(null, 300, true); });
     addEventListener("hashchange", () => follow(null, 500, true));
     niche = document.createElement("button");
-    niche.type = "button"; niche.id = "vbot-niche"; niche.setAttribute("aria-label", "La niche de V-BOT : l'appeler");
+    niche.type = "button"; niche.id = "vbot-niche"; niche.setAttribute("aria-label", "La station de V-BOT : l'appeler");
     niche.innerHTML = house;
     document.getElementById("vbot-root").insertBefore(niche, dock);
     /* On a besoin de lui : on touche sa niche, il sort. */

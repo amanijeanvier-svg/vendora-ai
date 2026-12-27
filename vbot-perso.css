@@ -32,6 +32,20 @@
 #vbot-niche.is-peek .nc-in{display:block}
 #vbot-niche.is-home .nc-shut,#vbot-niche.is-home .nc-z{display:block;animation:rb-zzz 2.4s ease-in-out infinite}
 #vbot-niche.is-home .nc-shut{animation:none}
+/* La station : anneaux qui tournent, lumière qui respire ; le robot y apparaît quand il rentre. */
+#vbot-niche svg{filter:drop-shadow(0 2px 5px rgba(20,140,220,.45))}
+#vbot-niche .st-bot{display:none}
+#vbot-niche.is-peek .st-bot,#vbot-niche.is-home .st-bot{display:block}
+#vbot-niche.is-peek .st-logo,#vbot-niche.is-home .st-logo{display:none}
+.st-orbit{transform-box:view-box;transform-origin:40px 42px;animation:st-turn 14s linear infinite}
+.st-beam,.st-core{animation:st-glow 2.4s ease-in-out infinite}
+.st-ring{animation:st-glow 2.4s ease-in-out .6s infinite}
+.st-panel,.st-logo{animation:st-float 3.2s ease-in-out infinite}
+.st-panel2{animation-delay:1.4s}
+@keyframes st-turn{to{transform:rotate(360deg)}}
+@keyframes st-glow{50%{opacity:.45}}
+@keyframes st-float{50%{transform:translateY(-2.5px)}}
+@media (prefers-reduced-motion:reduce){.st *,.st{animation:none!important}}
 @media(max-width:900px){
   #vbot-niche{width:62px;height:66px}
   body:not(.buyer-mode):not(.auth-locked) #vbot-niche{bottom:calc(84px + env(safe-area-inset-bottom))}
