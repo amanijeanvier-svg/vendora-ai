@@ -273,18 +273,58 @@
     if (state.saveConfirmed && /Informations de la boutique enregistrées/i.test(state.saveMessage || toast)) { show("VENDORA a confirmé l'enregistrement de la boutique.", [{ label: "Continuer : ajouter un produit", primary: true, run: () => runSellerAction("add_product") }], "proud"); }
     else show("Je ne vois pas de confirmation de sauvegarde dans le message de VENDORA. Vérifie le résultat affiché avant de continuer.", [{ label: "Réessayer la vérification", primary: true, run: verifySave }, { label: "Revenir à la boutique", run: () => navigateSeller("store") }], "thinking");
   }
+  const PAGE_BUTTON = { products: "Ouvrir Mes produits", store: "Ouvrir Ma boutique", orders: "Voir mes commandes", stats: "Voir mes statistiques" };
+  function buyerActions(action) {
+    const run = { track: ["Suivre ma commande", () => runBuyerAction("track")], cart: ["Ouvrir mon panier", () => runBuyerAction("cart")], search: ["Chercher un article", () => runBuyerAction("search")], help: ["Ouvrir l'aide", () => { navigateBuyer("#m/aide"); show("Voici l'aide et le support."); }] }[action];
+    return run ? [{ label: run[0], primary: true, run: run[1] }] : [];
+  }
+  function findProduct(word) {
+    navigateBuyer("#m");
+    later(() => {
+      const box = $("#bzSearch");
+      if (!box) return show("Écrivez ce que vous cherchez en haut.");
+      box.value = word; box.dispatchEvent(new Event("input", { bubbles: true })); box.blur();
+      later(() => {
+        const count = $$("#bzMain .bz-card").length;
+        show(count ? "J'ai cherché « " + word + " » : voici ce que les boutiques proposent." : "Je ne trouve rien pour « " + word + " » pour le moment. Essayez un autre mot ou regardez les rayons.",
+          count ? [] : [{ label: "Voir les rayons", primary: true, run: () => { box.value = ""; box.dispatchEvent(new Event("input", { bubbles: true })); box.blur(); later(() => $("#vmRayons")?.scrollIntoView({ block: "start" }), 120); show("Voici les rayons."); } }]);
+      }, 150);
+    }, 350);
+  }
+  /* Réponse tirée des questions préparées de l'Assistant commercial (les prix restent ceux du serveur, sur la page Abonnement). */
+  function fromAssistant(question) {
+    const reply = window.VendoraAssistant?.reply?.(question);
+    if (!reply) return false;
+    if (reply.entry) {
+      const priced = /formules et leurs prix/.test(reply.entry.q);
+      show(reply.answer, priced ? [{ label: "Voir les prix", primary: true, run: () => runSellerAction("subscription") }] : []);
+      return true;
+    }
+    if (!reply.suggestions.length) return false;
+    show("Je ne suis pas sûr. Voulez-vous dire :", reply.suggestions.slice(0, 3).map(q => ({ label: q, run: () => fromAssistant(q) })), "thinking");
+    return true;
+  }
   function ask(message) {
     const c = context();
     if (c.blocked) {
       if (c.role === "visitor") return show("Choisis d'abord ton espace acheteur ou vendeur. Je pourrai ensuite te conduire vers les bonnes fonctionnalités.", homeActions("visitor"));
       return waitForSync();
     }
-    const found = Core.classifyIntent(message, c.role);
-    if (found.intent === "unknown" || found.intent === "empty") return show("Je n'ai pas identifié précisément ta demande. Je peux t'aider sur la boutique, les produits, les commandes, les clients, l'abonnement, les statistiques ou la visite guidée.", homeActions(c.role));
-    if (found.intent === "unsupported_context") return show("Cette demande concerne l'autre espace de VENDORA. Change d'espace, puis repose-moi la question. Je ne vais pas ouvrir une page qui n'appartient pas à ton espace actuel.");
-    if (c.role === "seller") runSellerAction(found.intent, message);
-    else if (c.role === "buyer") runBuyerAction(found.intent);
-    else show("Choisis d'abord ton espace acheteur ou vendeur. Je pourrai ensuite te guider dans les bonnes fonctionnalités.");
+    const found = Core.understand(message, c.role);
+    if (found.intent === "talk") return show(found.text, homeActions(c.role));
+    if (c.role === "buyer") {
+      if (found.intent === "answer") return show(found.text, buyerActions(found.action));
+      if (found.intent === "find") return findProduct(found.query);
+      if (["search", "cart", "checkout", "track", "sell", "guide"].includes(found.intent)) return runBuyerAction(found.intent);
+      return show("Je n'ai pas bien compris. Que voulez-vous faire ?", homeActions("buyer"), "thinking");
+    }
+    if (found.intent === "answer") return show(found.text, [{ label: PAGE_BUTTON[found.action], primary: true, run: () => runSellerAction(found.action) }]);
+    if (found.intent === "data") return show(found.text, [{ label: PAGE_BUTTON[found.page], primary: true, run: () => runSellerAction(found.page) }], "thinking");
+    if (found.intent === "ask_assistant" && fromAssistant(found.question)) return;
+    if (found.intent === "advice") return runSellerAction("advice", message);
+    if (!["unknown", "empty", "ask_assistant", "unsupported_context"].includes(found.intent)) return runSellerAction(found.intent, message);
+    if (fromAssistant(message)) return;
+    show("Je n'ai pas bien compris. Essayez avec des mots simples, ou choisissez :", homeActions("seller"), "thinking");
   }
   function homeActions(r) {
     if (r === "buyer") return [
@@ -309,7 +349,7 @@
     const legacy = $("#vbot-start-guide"); if (legacy) legacy.closest(".vbot-actions")?.setAttribute("hidden", "");
     const actions = document.createElement("div"); actions.id = "vbot-brain-actions"; actions.className = "vbot-actions vbot-brain-actions";
     const form = document.createElement("form"); form.id = "vbot-brain-form"; form.className = "vbot-brain-form";
-    const input = document.createElement("input"); input.id = "vbot-brain-input"; input.type = "text"; input.maxLength = 180; input.autocomplete = "off"; input.placeholder = "Que veux-tu faire ?"; input.setAttribute("aria-label", "Demander de l'aide à V-BOT");
+    const input = document.createElement("input"); input.id = "vbot-brain-input"; input.type = "text"; input.maxLength = 180; input.autocomplete = "off"; input.placeholder = "Écrivez votre question"; input.setAttribute("aria-label", "Demander de l'aide à V-BOT");
     const send = document.createElement("button"); send.type = "submit"; send.textContent = "Envoyer"; send.className = "vbot-primary";
     form.append(input, send); form.hidden = true;
     const tools = document.createElement("div"); tools.id = "vbot-bubble-tools";

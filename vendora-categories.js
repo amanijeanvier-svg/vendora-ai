@@ -3,7 +3,7 @@
 (function (global) {
   "use strict";
   const GROUPS = [
-    ["Mode", ["Vêtements", "Chaussures", "Sacs", "Accessoires", "Bijoux et montres", "Lunettes", "Pagnes et tissus"]],
+    ["Mode", ["Vêtements", "Chaussures", "Maillots et tenues de sport", "Sacs", "Accessoires", "Bijoux et montres", "Lunettes", "Pagnes et tissus"]],
     ["Nourriture", ["Vivres (igname, riz, attiéké)", "Fruits et légumes", "Plats cuisinés", "Poissons et viandes", "Épices et condiments", "Pâtisseries et douceurs", "Boissons", "Alimentation et boissons"]],
     ["Beauté et santé", ["Beauté et cosmétiques", "Parfums", "Cheveux et perruques", "Hygiène et bien-être"]],
     ["Téléphones et informatique", ["Téléphones et tablettes", "Ordinateurs", "Accessoires téléphone et informatique"]],

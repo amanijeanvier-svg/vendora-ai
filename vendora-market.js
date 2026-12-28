@@ -21,6 +21,13 @@
   const car = p("M8 39l5-13q2-5 8-5h19q6 0 9 5l7 13v11H8z", "#3f6fe0") + p("M17 28q1-3 4-3h7v11H14zM32 25h8q3 0 5 3l5 8H32z", "#cfe4ff") + c(19, 50, 7, "#20263f") + c(46, 50, 7, "#20263f") + c(19, 50, 2.800, "#b9c3de") + c(46, 50, 2.800, "#b9c3de") + r(52, 39, 5, 5, "#ffd35a", 2);
   const other = p("M13 22h38l3 33q0 4-4 4H14q-4 0-4-4z", "#3f6fe0") + l("M23 27v-9q0-9 9-9t9 9v9", "#20337a", 3.6) + c(23, 30, 2.400, "#fff") + c(41, 30, 2.400, "#fff") + l("M24 43q8 7 16 0", "#fff", 3);
 
+  /* Articles de mode : chacun son dessin, pour qu'une montre sans photo ne ressemble pas à une robe. */
+  const watch = r(25, 4, 14, 16, "#7a4a2a", 3) + r(25, 44, 14, 16, "#7a4a2a", 3) + c(32, 32, 17, "#f2b33d") + c(32, 32, 13, "#fff") + l("M32 24v8l6 4", "#232844", 2.6) + r(49, 29, 4, 6, "#c98a1a", 1);
+  const shoe = p("M7 42q2-16 10-19l9 8q10 7 24 8 8 2 8 9v3H8z", "#3f6fe0") + r(7, 47, 51, 7, "#fff", 3.5) + l("M27 33l-4 5M33 36l-4 5M39 38l-3 5", "#fff", 2) + l("M8 54h49", "#20337a", 2);
+  const jersey = p("M22 10l-16 9 6 13 7-3v25h26V29l7 3 6-13-16-9q-3 6-10 6t-10-6z", "#f08a24") + l("M22 10q3 6 10 6t10-6", "#fff", 3) + r(19, 44, 26, 5, "#1f9d74", 1) + l("M29 28l4-3v13", "#fff", 3.4);
+  const bag = p("M11 27h42l3 25q0 5-5 5H13q-5 0-5-5z", "#a8652d") + l("M22 30v-9q0-10 10-10t10 10v9", "#6b3d18", 3.6) + r(27, 36, 10, 6, "#f2b33d", 2);
+  const SPECIAL = { "Bijoux et montres": watch, "Chaussures": shoe, "Maillots et tenues de sport": jersey, "Sacs": bag };
+
   /* id = nom du groupe dans VendoraCategories. */
   const GROUPS = [
     { id: "Mode", photo: "mode", shots: 2, cell: 0, label: "Mode", bg: "#fde6ee", art: dress },
@@ -67,7 +74,7 @@
     });
   }, 4000);
   /* Image d'un article sans photo : un dessin, jamais la photo d'un autre produit. */
-  const placeholder = category => picture(category === "Auto et moto" ? { bg: OTHER.bg, art: car } : info(groupOf(category)));
+  const placeholder = category => picture(category === "Auto et moto" ? { bg: OTHER.bg, art: car } : SPECIAL[category] ? { bg: info(groupOf(category)).bg, art: SPECIAL[category] } : info(groupOf(category)));
 
   function tiles() {
     return `<section class="vm-sec" id="vmRayons"><div class="vm-head"><h2>Rayons</h2><button type="button" data-bz="all">Tout voir</button></div>
