@@ -59,18 +59,19 @@
     const list = Array.from({ length: g.shots }, (_, i) => `photo-rayon-${g.photo}${i ? "-" + (i + 1) : ""}.jpg`);
     return `<div class="vm-rayon"><div class="vm-shots">${list.map((src, i) => `<img src="${src}" alt="" width="736" height="460"${i ? ' loading="lazy"' : ""} onerror="this.remove()">`).join("")}</div><h1>${g.id}</h1>${list.length > 1 ? `<div class="vm-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>`;
   }
-  /* Défilement automatique toutes les 4 secondes ; il attend si le doigt vient de toucher les photos. */
+  /* Affiches et photos défilent toutes les 4 secondes ; elles attendent si le doigt vient de les toucher. */
   let touched = 0;
   ["pointerdown", "touchstart"].forEach(type => document.addEventListener(type, event => {
-    if (event.target.closest?.(".vm-rayon")) touched = Date.now();
+    if (event.target.closest?.(".vm-rayon,.vm-hero")) touched = Date.now();
   }, { passive: true }));
   setInterval(() => {
     if (document.hidden || Date.now() - touched < 8000 || global.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    document.querySelectorAll(".vm-shots").forEach(box => {
+    document.querySelectorAll(".vm-slides,.vm-shots").forEach(box => {
       const count = box.children.length;
       if (count < 2 || !box.clientWidth) return;
-      const next = (Math.round(box.scrollLeft / box.clientWidth) + 1) % count;
-      box.scrollTo({ left: next * box.clientWidth, behavior: "smooth" });
+      const step = box.children[1].offsetLeft - box.children[0].offsetLeft;
+      const next = (Math.round(box.scrollLeft / step) + 1) % count;
+      box.scrollTo({ left: next * step, behavior: "smooth" });
     });
   }, 4000);
   /* Image d'un article sans photo : un dessin, jamais la photo d'un autre produit. */
@@ -88,13 +89,15 @@
   const scenePay = c(90, 74, 64, "rgba(255,255,255,.12)") + r(34, 56, 84, 62, "#d99a55", 6) + r(34, 56, 84, 16, "#b97a35", 6) + r(68, 56, 16, 62, "#f6d9ae") + c(116, 52, 26, "#ffd35a") + c(116, 52, 19, "#f4b221") + l("M106 52l7 7 13-14", "#fff", 5) + r(20, 98, 46, 28, "#2fbf87", 4) + c(43, 112, 8, "#d8fff0") + c(132, 112, 10, "#ffd35a") + c(146, 100, 7, "#f4b221");
   const sceneSell = c(90, 74, 64, "rgba(255,255,255,.14)") + r(36, 60, 92, 60, "#fff", 4) + p("M28 62l10-30h88l10 30z", "#ff6b3d") + l("M28 62q9 14 18 0q9 14 18 0q9 14 18 0q9 14 18 0q9 14 18 0q9 14 18 0", "#ffb59c", 6) + p("M58 32h16l-3 30H52zM94 32h16l6 30H97z", "#fff") + r(48, 82, 26, 38, "#5b45e0", 3) + r(84, 82, 32, 22, "#bfeaff", 3) + c(68, 102, 2.500, "#fff") + l("M20 120h124", "#fff", 4) + c(142, 36, 4, "#ffd35a");
 
+  const sceneBrands = c(90, 74, 64, "rgba(255,255,255,.1)") + [0, 1, 2].map(i => [0, 1, 2].map(j => r(40 + i * 34, 24 + j * 34, 29, 29, (i + j) % 2 ? "#ffd35a" : "#fff", 7)).join("")).join("");
   const SLIDES = [
     { tone: "a", photo: "marche", title: "Le marché des boutiques d’ici", text: "Commandez sans créer de compte.", button: "Voir les articles", act: "all", scene: sceneMarket },
-    { tone: "b", title: "Payez à la réception", text: "Vous payez quand l’article arrive.", button: "Voir les boutiques", act: "menu-go", v: "stores", scene: scenePay },
-    { tone: "c", photo: "vendeur", title: "Vous vendez ?", text: "Ouvrez votre boutique en ligne.", button: "Vendre", act: "sell", scene: sceneSell }
+    { tone: "b", photo: "livraison", title: "Payez à la réception", text: "Vous payez quand l’article arrive.", button: "Voir les boutiques", act: "menu-go", v: "stores", scene: scenePay },
+    { tone: "c", photo: "vendeur", title: "Vous vendez ?", text: "Ouvrez votre boutique en ligne.", button: "Vendre", act: "sell", scene: sceneSell },
+    { tone: "d", photo: "marques", title: "Le marché des marques", text: "Chaque marque a son espace.", button: "Entrer", act: "brand", v: "*", whole: true, scene: sceneBrands }
   ];
   function hero() {
-    return `<section class="vm-hero" aria-label="À la une"><div class="vm-slides">${SLIDES.map(s => `<div class="vm-slide ${s.tone}"><div class="vm-txt"><h2>${s.title}</h2><p>${s.text}</p><button type="button" data-bz="${s.act}" data-v="${s.v || ""}">${s.button}</button></div>${svg("0 0 160 140", s.scene)}${s.photo ? `<img class="vm-photo" src="photo-banniere-${s.photo}.jpg" alt="" onerror="this.remove()">` : ""}</div>`).join("")}</div>
+    return `<section class="vm-hero" aria-label="À la une"><div class="vm-slides">${SLIDES.map(s => `<div class="vm-slide ${s.tone}"${s.whole ? ` data-bz="${s.act}" data-v="${s.v}"` : ""}><div class="vm-txt"><h2>${s.title}</h2><p>${s.text}</p><button type="button" data-bz="${s.act}" data-v="${s.v || ""}">${s.button}</button></div>${svg("0 0 160 140", s.scene)}${s.photo ? `<img class="vm-photo" src="photo-banniere-${s.photo}.jpg" alt="" onerror="this.remove()">` : ""}</div>`).join("")}</div>
       <div class="vm-dots" aria-hidden="true">${SLIDES.map((s, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div></section>`;
   }
   document.addEventListener("scroll", event => {
@@ -118,5 +121,47 @@
     el.innerHTML = NAV.map(n => `<button type="button" data-bz="${n.id === "rayons" ? "rayons" : "menu-go"}" data-v="${n.id}" ${n.id === active ? 'class="on" aria-current="page"' : ""}>${n.icon}<span>${n.label}</span></button>`).join("");
   }
 
-  global.VendoraMarket = { groupOf, info, placeholder, banner, tiles, hero, nav };
+  /* Rayon « Marques » : la marque est lue dans le NOM de l'article (aucune donnée nouvelle).
+     Aucun logo n'est dessiné : les marques ne sont pas partenaires de VENDORA. */
+  const BRANDS = [
+    ["Jordan", "jordan"], ["Nike", "nike"], ["Adidas", "adidas"], ["Puma", "puma"], ["New Balance", "new ?balance"], ["Lacoste", "lacoste"],
+    ["Reebok", "reebok"], ["Converse", "converse"], ["Apple", "apple|iphone|ipad|airpods"], ["Samsung", "samsung"], ["Tecno", "tecno"],
+    ["Infinix", "infinix"], ["Itel", "itel"], ["Xiaomi", "xiaomi|redmi"], ["Sony", "sony|playstation|ps4|ps5"], ["LG", "lg"], ["Under Armour", "under ?armour"], ["Oraimo", "oraimo"]
+  ];
+  const plain = text => String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  /* « Coque pour iPhone », « style Nike » ou « copie » ne sont pas des articles de la marque. */
+  function brandOf(name) {
+    const n = plain(name);
+    if (/\b(copie|replique|imitation|contrefacon|inspiree?)\b/.test(n)) return "";
+    const found = BRANDS.find(b => new RegExp("\\b(" + b[1] + ")\\b").test(n) && !new RegExp("\\b(pour|compatible|type|style|facon|genre)\\s+(\\S+\\s+)?(" + b[1] + ")\\b").test(n));
+    return found ? found[0] : "";
+  }
+  /* Le second marché : les marques en carreaux, trois par rangée. L'image d'un carreau est le fichier
+     photo-marque-<nom>.jpg ; tant qu'il manque, le carreau reste uni avec le nom de la marque. */
+  const FIRST = ["Nike", "Adidas", "Jordan", "Puma", "New Balance", "Lacoste", "Reebok", "Converse", "Under Armour", "Apple", "Samsung", "Tecno", "Infinix", "Itel", "Xiaomi", "Oraimo", "Sony", "LG"];
+  const brandFile = name => "photo-marque-" + plain(name).replace(/ /g, "-") + ".jpg";
+  function brandMarket(products) {
+    const count = {};
+    products.forEach(x => { const b = brandOf(x.name); if (b) count[b] = (count[b] || 0) + 1; });
+    return `<div class="vm-title"><h1>Le marché des marques</h1></div>
+      <div class="vm-brands">${FIRST.map(b => `<button type="button" class="vm-brand" data-bz="brand" data-v="${b}" aria-label="${b}${count[b] ? ", " + count[b] + " article(s)" : ""}"><img src="${brandFile(b)}" alt="" loading="lazy" onerror="this.remove()"><b>${b}</b>${count[b] ? `<small>${count[b]}</small>` : ""}</button>`).join("")}</div>`;
+  }
+  const ORDER = ["Chaussures", "Maillots et tenues de sport", "Vêtements", "Sacs", "Bijoux et montres"];
+  const rank = c => { const i = ORDER.indexOf(c); return i < 0 ? ORDER.length : i; };
+  /* L'espace d'une marque : son enseigne, puis un rayon par type d'article. */
+  function brandHead(name, total) {
+    return `<div class="vm-brandhead"><img src="${brandFile(name)}" alt="" onerror="this.remove()"><h1>${name}</h1><p>${total ? total + " article" + (total > 1 ? "s" : "") : "Bientôt disponible"}</p></div>
+      <p class="vm-brandnote">Marque indiquée par le vendeur : vérifiez l’article avant de payer.</p>`;
+  }
+  function brandShelves(list, card) {
+    const by = {};
+    list.forEach(x => { (by[x.category] = by[x.category] || []).push(x); });
+    return Object.keys(by).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr")).map(c =>
+      `<section class="vm-sec vm-shelf"><div class="vm-head"><h2>${placeholder(c)}<span>${String(c).replace(/[&<>"]/g, "")}</span></h2><em>${by[c].length}</em></div><div class="bz-grid">${by[c].map(card).join("")}</div></section>`).join("");
+  }
+  function brandEmpty(name) {
+    return `<div class="vm-empty"><p>Vous vendez du ${name} original ?<br>Écrivez « ${name} » dans le nom de l’article.</p><button type="button" class="bz-btn primary" data-bz="sell">Vendre</button></div>`;
+  }
+
+  global.VendoraMarket = { groupOf, info, placeholder, banner, tiles, hero, nav, brandOf, brandMarket, brandHead, brandShelves, brandEmpty };
 })(window);

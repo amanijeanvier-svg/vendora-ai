@@ -1,0 +1,93 @@
+/* Panier, commande et confirmation. */
+.vp-steps{list-style:none;display:flex;margin:4px 0 16px;padding:0}
+.vp-steps li{flex:1;display:grid;justify-items:center;gap:4px;position:relative;font-size:11.5px;font-weight:700;color:var(--muted)}
+.vp-steps li::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:2px;background:var(--border)}
+.vp-steps li:first-child::before{display:none}
+.vp-steps b{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--border);font-size:12px}
+.vp-steps li.now{color:var(--primary)}
+.vp-steps li.now b{border-color:var(--primary);background:var(--primary);color:#fff;box-shadow:0 0 0 5px var(--primary-light)}
+.vp-steps li.done{color:var(--text)}
+.vp-steps li.done b{border-color:var(--green);background:var(--green);color:#fff}
+.vp-steps li.done::before,.vp-steps li.now::before{background:var(--green)}
+#buyerApp .vp-count{font-size:12px;font-weight:700;color:var(--muted);margin-left:6px}
+#buyerApp .vp-card{border:0;border-radius:20px;padding:16px;box-shadow:0 2px 16px rgba(32,26,80,.07)}
+#buyerApp .vp-card h2{font-size:15px;margin:0 0 12px}
+.vp-shop{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.vp-shop i{font-style:normal;width:36px;height:36px;border-radius:12px;background:var(--primary-light);color:var(--primary);display:grid;place-items:center;font-weight:800}
+#buyerApp .vp-shop h3{margin:0;font-size:14.5px}
+.vp-shop small{color:var(--muted);font-size:11.5px}
+#buyerApp .vp-card .bz-line{padding:14px 0;gap:14px}
+#buyerApp .vp-card .bz-line-img{width:88px;height:88px;border-radius:16px}
+#buyerApp .vp-card .bz-line-info strong{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bz-line-info .vp-variant{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:20px;background:var(--primary-light);color:var(--primary);font-weight:700;font-size:11px}
+.bz-line-info .vp-price{font-size:15.5px;font-weight:800;margin-top:6px}
+#buyerApp .vp-card .bz-qty{justify-content:space-between;margin:8px 0 0}
+.vp-qty{display:flex;align-items:center;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+#buyerApp .vp-qty button{width:40px;height:38px;border:0;border-radius:0;background:none;font-size:19px;color:var(--text)}
+.vp-qty b{min-width:30px;text-align:center}
+#buyerApp .vp-del{width:40px!important;height:40px!important;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.vp-del svg{width:20px;height:20px;display:block}
+.vp-free{margin:12px 0 6px;font-size:12px}
+.vp-free p{margin:0 0 6px}
+.vp-free span{display:block;height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.vp-free i{display:block;height:100%;background:var(--green);border-radius:3px}
+.vp-free.ok{color:var(--green);font-weight:800}
+#buyerApp .vp-recap .bz-total{border-top:1px solid var(--border);margin-top:8px;padding:12px 0 0}
+.vp-trust{list-style:none;padding:0;margin:4px 0 16px;font-size:12.5px;color:var(--muted)}
+.vp-trust li{padding:5px 0 5px 26px;position:relative}
+.vp-trust li::before{content:"✓";position:absolute;left:2px;color:var(--green);font-weight:800}
+/* Barre d'action toujours sous le pouce. */
+.vp-bar{position:sticky;bottom:66px;z-index:5;display:flex;align-items:center;gap:14px;margin:6px -14px 0;padding:12px 14px;background:#fff;border-top:1px solid var(--border);box-shadow:0 -8px 22px rgba(32,26,80,.08)}
+.vp-bar>div{flex:0 0 auto;display:grid}
+.vp-bar small{color:var(--muted);font-size:11px;font-weight:700}
+.vp-bar b{font-size:18px;white-space:nowrap}
+#buyerApp .vp-bar .bz-btn{flex:1;border-radius:16px;min-height:50px}
+#buyerApp .vp-bar .bz-total{display:grid;padding:0;margin:0;font-size:11px;color:var(--muted)}
+#buyerApp .vp-bar .bz-total b{color:var(--text);font-size:18px}
+#buyerApp form#bzCheckoutForm .vp-bar{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#buyerApp form#bzCheckoutForm input:not([type=radio]){border-radius:14px;min-height:48px;background:#f7f7fc}
+#buyerApp form#bzCheckoutForm input:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px var(--primary-light)}
+#buyerApp form#bzCheckoutForm select{display:block;width:100%;margin-top:6px;min-height:48px;border:1px solid var(--border);border-radius:14px;padding:0 10px;font:inherit;background:#f7f7fc}
+.vp-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vp-two label{display:flex!important;flex-direction:column;justify-content:flex-end}
+.vp-more summary{font-size:13px;font-weight:800;color:var(--primary);padding:6px 0 10px;cursor:pointer}
+#buyerApp fieldset{border:0;padding:0;margin:0;background:none}
+#buyerApp fieldset legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#buyerApp .vp-pay{border:2px solid var(--border);border-radius:14px;padding:13px 12px}
+#buyerApp .vp-pay:has(input:checked){border-color:var(--primary);background:var(--primary-light)}
+.vp-warn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff6e5;color:#7a4d00;font-size:12.5px;font-weight:700}
+.vp-summary summary{display:flex;justify-content:space-between;align-items:center;font-size:14px;cursor:pointer;list-style:none;gap:10px}
+.vp-summary summary::-webkit-details-marker{display:none}
+.vp-summary summary span::after{content:" · voir";color:var(--primary);font-weight:800}
+.vp-summary[open] summary span::after{content:" · fermer"}
+#buyerApp .vp-summary .bz-items li span{min-width:0}
+.vp-empty{text-align:center;padding:30px 10px}
+.vp-empty svg{width:110px;height:110px;fill:none;stroke:var(--primary);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.vp-empty svg circle:first-child{fill:var(--primary-light);stroke:none}
+.vp-number{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#buyerApp .vp-number h3{margin:0;font-size:22px;letter-spacing:1px}
+.vp-copy{border:1px solid var(--border);background:none;border-radius:20px;padding:7px 14px;font-weight:800;font-size:12px;color:var(--primary);font-family:inherit}
+.vp-next ol{margin:0;padding-left:20px;font-size:13px;line-height:1.9}
+.bz-done .bz-check-big{animation:vp-pop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes vp-pop{from{transform:scale(.3);opacity:0}}
+/* Suivi : une ligne relie les étapes. */
+#buyerApp .bz-steps li::after{content:"";position:absolute;left:9px;top:25px;bottom:-9px;width:2px;background:#dcdbe8}
+#buyerApp .bz-steps li:last-child::after{display:none}
+#buyerApp .bz-steps li.done::after{background:var(--green)}
+/* L'en-tête tient sur les petits écrans, même avec « Mon espace ». */
+#buyerApp .bz-bar{gap:6px;min-width:0}
+#buyerApp .bz-actions{gap:6px;flex:0 0 auto}
+@media(max-width:420px){#buyerApp .bz-header{padding-left:10px;padding-right:10px}#buyerApp .bz-brand{font-size:15px;gap:6px;min-width:0;padding:0}#buyerApp .bz-sellbtn{padding:9px 10px;font-size:12px}#buyerApp .bz-iconbtn{width:38px;min-width:38px;height:38px;padding:0}}
+@media(max-width:340px){#buyerApp .bz-brand{font-size:0;gap:0}#buyerApp .bz-brand i{font-size:16px}}
+@media(min-width:700px){.vp-bar{margin-left:0;margin-right:0;border-radius:18px;border:1px solid var(--border);bottom:92px}}
+html[data-theme="dark"] :is(.vp-bar,.vp-steps b){background:#141715}
+html[data-theme="dark"] :is(.vp-steps li.now b,.vp-steps li.done b){background:var(--primary);border-color:var(--primary);color:#08130e}
+html[data-theme="dark"] #buyerApp form#bzCheckoutForm :is(input:not([type=radio]),select){background:#1b201d;color:var(--text)}
+html[data-theme="dark"] .vp-warn{background:#2c2410;color:#f5d38a}
+@media (prefers-reduced-motion:reduce){.bz-done .bz-check-big{animation:none}}
+.vp-steps b{z-index:1}
+#buyerApp .bz-done>p{margin-bottom:16px}
+/* Pendant le panier et la commande, rien ne passe devant les boutons ni les champs. */
+body.buyer-mode:has(#buyerApp .vp-bar) .bz-toast{bottom:auto;top:84px}
+body.buyer-mode:has(#buyerApp .vp-bar) :is(#vbot-dock:not(.is-open),#vbot-niche){display:none!important}
+@media(max-width:340px){#buyerApp ~ #vmNav,#vmNav button{font-size:10px}}

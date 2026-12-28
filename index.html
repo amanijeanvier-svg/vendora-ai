@@ -839,6 +839,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 <link rel="stylesheet" href="vbot-intelligence.css">
 <link rel="stylesheet" href="vendora-studio.css">
 <link rel="stylesheet" href="vendora-market.css">
+<link rel="stylesheet" href="vendora-panier.css">
 </head>
 
 <body class="auth-locked">
@@ -1631,6 +1632,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
       <div class="form-group">
         <label for="productName">Nom du produit *</label>
         <input id="productName" required maxlength="100" placeholder="Nom du produit">
+        <small class="vm-hint">Si l’article est d’une marque, écrivez-la ici (ex. « Nike Air Max 42 ») : il apparaîtra dans le rayon Marques. Pas de copie sous le nom d’une marque.</small>
       </div>
       <div class="form-group">
         <label for="productCategory">Catégorie</label>
@@ -1897,7 +1899,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
         <button type="button" class="bz-iconbtn" data-bz="menu" aria-label="Menu"><span class="emo">☰</span><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
     </div>
-    <div class="bz-search" id="bzSearchWrap"><input id="bzSearch" type="search" placeholder="Rechercher un produit ou une boutique…" autocomplete="off"><button type="button" class="vm-filter" data-bz="fsheet" data-v="all" aria-label="Trier et filtrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+    <div class="bz-search" id="bzSearchWrap"><input id="bzSearch" type="search" placeholder="Article ou boutique…" autocomplete="off"><button type="button" class="vm-filter" data-bz="fsheet" data-v="all" aria-label="Trier et filtrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
   </header>
   <div class="bz-menu" id="bzMenu" hidden>
     <div class="bz-menu-panel" role="dialog" aria-label="Menu">
@@ -2449,6 +2451,8 @@ function renderDashboard() {
 /* Appelée avec la réponse de get_my_subscription. Les statistiques avancées ne sont plus affichées
    sur le tableau de bord : elles sont dans la page « Statistiques », réservée à BUSINESS. */
 function renderBusinessStats(sub) {
+  window.vendoraSub = sub;
+  window.vendoraSubStore = cloudStore && cloudStore.id;
   window.VendoraStats?.setSubscription(sub);
   window.vbotVendora?.subscription(sub, cloudStore && cloudStore.id);
 }
@@ -5449,6 +5453,8 @@ async function cloudLoadOrders() {
     if (!payRes.error) payments = payRes.data || [];
   }
   cloudOrders = list.map(o => ({ ...o, items: items.filter(i => i.order_id === o.id) }));
+  window.vendoraOrdersAt = Date.now();
+  window.vendoraOrdersStore = cloudStore.id;
   window.vbotVendora?.orders(cloudStore && cloudStore.id, cloudOrders);
   cloudPayments = payments;
   cloudStats.sold = {};
@@ -6233,7 +6239,7 @@ const BZ_STEPS = ["pending", "confirmed", "preparing", "shipping", "delivered", 
 const bz = {
   loaded: false, loading: false, error: "",
   products: [], stores: {}, popular: {},
-  f: { q: "", cat: "", sort: "new", size: "", color: "", maxPrice: "", inStock: true, bizOnly: false, group: "" },
+  f: { q: "", cat: "", sort: "new", size: "", color: "", maxPrice: "", inStock: true, bizOnly: false, group: "", brand: "" },
   showAll: false,
   grades: [], gradeById: {},
   tab: "products",
@@ -6378,6 +6384,7 @@ function bzFilteredProducts(storeId) {
     }
     if (f.cat && p.category !== f.cat) return false;
     if (f.group && VendoraMarket.groupOf(p.category) !== f.group) return false;
+    if (f.brand && f.brand !== "*" && !q && !storeId && VendoraMarket.brandOf(p.name) !== f.brand) return false;
     if (f.maxPrice !== "" && p.price > Number(f.maxPrice)) return false;
     if (f.inStock && bzStock(p) <= 0) return false;
     if (f.size) {
@@ -6550,7 +6557,7 @@ function bzFilterCount() {
 function bzFiltersHTML(storeId) {
   const f = bz.f;
   bz.filterStore = storeId || null;
-  const inGroup = p => !f.group || storeId || VendoraMarket.groupOf(p.category) === f.group;
+  const inGroup = p => storeId || ((!f.group || VendoraMarket.groupOf(p.category) === f.group) && (!f.brand || f.brand === "*" || VendoraMarket.brandOf(p.name) === f.brand));
   const cats = Array.from(new Set(bzFilterPool(storeId).filter(inGroup).map(p => p.category))).sort((a, b) => a.localeCompare(b, "fr"));
   const n = bzFilterCount();
   return `
@@ -6639,7 +6646,7 @@ function bzMarketHome() {
 }
 
 function bzHomeView() {
-  const marketMode = bz.tab !== "stores" && !bz.showAll && !bz.f.q.trim() && !bz.f.cat && !bz.f.group && bzFilterCount() === 0;
+  const marketMode = bz.tab !== "stores" && !bz.showAll && !bz.f.q.trim() && !bz.f.cat && !bz.f.group && !bz.f.brand && bzFilterCount() === 0;
   if (marketMode) return bzMarketHome();
   const stores = Object.values(bz.stores).sort((a, b) => bzIsBiz(b.id) - bzIsBiz(a.id) || a.name.localeCompare(b.name, "fr"));
   if (bz.tab === "stores" && !bz.f.q.trim()) return `
@@ -6647,6 +6654,17 @@ function bzHomeView() {
     <div class="bz-store-list vm-sec">${stores.map(s => bzStoreCard(s)).join("") || '<p class="bz-empty">Aucune boutique pour le moment.</p>'}</div>
     ${window.VendoraGrades ? window.VendoraGrades.topHTML(bz.grades, bz.f.bizOnly) : ""}`;
   const list = bzFilteredProducts(null);
+  if (bz.f.brand === "*" && !bz.f.q.trim()) return `
+    <button type="button" class="bz-back" data-bz="market">‹ Accueil du marché</button>
+    ${VendoraMarket.brandMarket(bz.products.filter(p => bzStock(p) > 0))}`;
+  if (bz.f.brand && !bz.f.q.trim()) {
+    const name = escapeHTML(bz.f.brand);
+    const all = bz.products.filter(p => VendoraMarket.brandOf(p.name) === bz.f.brand && bzStock(p) > 0).length;
+    return `
+      <button type="button" class="bz-back" data-bz="brand" data-v="*">‹ Marché des marques</button>
+      ${VendoraMarket.brandHead(name, all)}
+      ${all ? bzFiltersHTML(null) + (list.length ? VendoraMarket.brandShelves(list, bzProductCard) : '<p class="bz-empty">Aucun produit ne correspond à votre recherche.</p>') : VendoraMarket.brandEmpty(name)}`;
+  }
   const group = bz.f.group && !bz.f.q.trim() ? VendoraMarket.info(bz.f.group) : null;
   const art = group ? VendoraMarket.placeholder(bz.f.cat || (window.VendoraCategories.groups.find(g => g[0] === group.id) || [0, ["Autres"]])[1][0]) : "";
   const bare = group && !bz.products.some(p => VendoraMarket.groupOf(p.category) === group.id);
@@ -6755,37 +6773,66 @@ async function bzLoadReviews(pid) {
   } catch (e) { delete bzReviews[pid]; }
 }
 
+/* Les trois étapes d'un achat. */
+function bzStepper(now) {
+  return `<ol class="vp-steps" aria-label="Étapes de la commande">${["Panier", "Livraison", "Confirmation"].map((label, i) =>
+    `<li class="${i < now ? "done" : i === now ? "now" : ""}"${i === now ? ' aria-current="step"' : ""}><b>${i < now ? "✓" : i + 1}</b><span>${label}</span></li>`).join("")}</ol>`;
+}
+function bzStoreHead(g) {
+  const s = g.store || {};
+  return `<div class="vp-shop"><i>${escapeHTML((s.name || "B").charAt(0).toUpperCase())}</i><div><h3>${escapeHTML(s.name || "Boutique")}</h3>${s.city ? `<small>${escapeHTML(s.city)}</small>` : ""}</div></div>`;
+}
+/* Seulement si la boutique offre vraiment la livraison à partir d'un montant. */
+function bzFreeBar(g) {
+  const above = Number(g.store && g.store.free_delivery_above);
+  if (!above || !Number(g.store.delivery_fee)) return "";
+  if (g.subtotal >= above) return '<p class="vp-free ok">✓ Livraison offerte pour cette boutique</p>';
+  return `<div class="vp-free"><p>Encore <b>${money(above - g.subtotal)}</b> pour la livraison offerte</p><span><i style="width:${Math.round(g.subtotal / above * 100)}%"></i></span></div>`;
+}
+const BZ_TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+
 function bzCartView() {
   const groups = bzCartGroups();
-  if (!groups.length) return '<button type="button" class="bz-back" data-bz="home">‹ Continuer mes achats</button><p class="bz-empty">Votre panier est vide.</p>';
+  if (!groups.length) return `<button type="button" class="bz-back" data-bz="home">‹ Continuer mes achats</button>
+    <div class="vp-empty"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="46"/><path d="M22 28h9l7 30h28l7-21H35"/><circle cx="42" cy="68" r="4"/><circle cx="62" cy="68" r="4"/></svg>
+      <h1>Votre panier est vide</h1><p class="bz-empty">Ajoutez un article avec le bouton « + ».</p><button type="button" class="bz-btn primary" data-bz="home">Voir les articles</button></div>`;
   const grand = groups.reduce((s, g) => s + g.total, 0);
+  const goods = groups.reduce((s, g) => s + g.subtotal, 0);
+  const count = groups.reduce((s, g) => s + g.lines.reduce((n, l) => n + l.qty, 0), 0);
+  const attrs = l => `data-p="${escapeHTML(l.product.id)}" data-var="${escapeHTML(l.variant ? l.variant.id : "")}"`;
   return `
     <button type="button" class="bz-back" data-bz="home">‹ Continuer mes achats</button>
-    <h1>Mon panier</h1>
+    ${bzStepper(0)}
+    <h1>Mon panier <span class="vp-count">${count} article${count > 1 ? "s" : ""}</span></h1>
     ${groups.map(g => `
-      <section class="bz-group">
-        <h3>${escapeHTML(g.store ? g.store.name : "Boutique")}</h3>
+      <section class="bz-group vp-card">
+        ${bzStoreHead(g)}
         ${g.lines.map(l => `
           <div class="bz-line">
             ${bzImg(l.product, "bz-line-img")}
             <div class="bz-line-info">
               <strong>${escapeHTML(l.product.name)}</strong>
-              ${l.variant ? `<small>${escapeHTML(l.variant.label)}</small>` : ""}
-              <span>${money(l.product.price)}</span>
+              ${l.variant ? `<small class="vp-variant">${escapeHTML(l.variant.label)}</small>` : ""}
+              <span class="vp-price">${money(l.product.price * l.qty)}</span>
+              ${l.qty > 1 ? `<small>${money(l.product.price)} l'unité</small>` : ""}
               <div class="bz-qty small">
-                <button type="button" data-bz="line-" data-p="${escapeHTML(l.product.id)}" data-var="${escapeHTML(l.variant ? l.variant.id : "")}">−</button>
-                <b>${l.qty}</b>
-                <button type="button" data-bz="line+" data-p="${escapeHTML(l.product.id)}" data-var="${escapeHTML(l.variant ? l.variant.id : "")}">+</button>
-                <button type="button" class="bz-link" data-bz="line-del" data-p="${escapeHTML(l.product.id)}" data-var="${escapeHTML(l.variant ? l.variant.id : "")}">Retirer</button>
+                <div class="vp-qty"><button type="button" data-bz="line-" ${attrs(l)} aria-label="Retirer un">−</button><b>${l.qty}</b><button type="button" data-bz="line+" ${attrs(l)} aria-label="Ajouter un">+</button></div>
+                <button type="button" class="bz-link vp-del" data-bz="line-del" ${attrs(l)} aria-label="Retirer du panier">${BZ_TRASH}</button>
               </div>
             </div>
           </div>`).join("")}
+        ${bzFreeBar(g)}
         <div class="bz-sum"><span>Sous-total</span><b>${money(g.subtotal)}</b></div>
         <div class="bz-sum"><span>Livraison</span><b>${g.fee ? money(g.fee) : "Offerte"}</b></div>
       </section>`).join("")}
-    <div class="bz-total"><span>Total</span><b>${money(grand)}</b></div>
+    <section class="bz-group vp-card vp-recap">
+      <div class="bz-sum"><span>Articles</span><b>${money(goods)}</b></div>
+      <div class="bz-sum"><span>Livraison</span><b>${grand - goods ? money(grand - goods) : "Offerte"}</b></div>
+      <div class="bz-total"><span>Total</span><b>${money(grand)}</b></div>
+    </section>
     ${groups.length > 1 ? '<p class="bz-meta">Votre panier contient plusieurs boutiques : une commande distincte sera créée pour chacune.</p>' : ""}
-    <button type="button" class="bz-btn primary full" data-bz="checkout">Commander</button>`;
+    <ul class="vp-trust"><li>Vous payez à la réception</li><li>Pas besoin de créer un compte</li><li>Annulation possible tant que la commande est « reçue »</li></ul>
+    <div class="vp-bar"><div><small>Total</small><b>${money(grand)}</b></div><button type="button" class="bz-btn primary" data-bz="checkout">Commander</button></div>`;
 }
 
 // Paiements électroniques : désactivés tant qu'aucun prestataire gratuit/autorisé n'est branché. Aucun paiement n'est simulé.
@@ -6844,36 +6891,51 @@ function bzCheckoutView() {
   const groups = bzCartGroups();
   if (!groups.length) return bzCartView();
   const grand = groups.reduce((s, g) => s + g.total, 0);
+  const fees = groups.reduce((s, g) => s + g.fee, 0);
+  const count = groups.reduce((s, g) => s + g.lines.reduce((n, l) => n + l.qty, 0), 0);
   const methods = bzCommonPayments(groups);
   const p = bz.profile;
   const method = bz.profile.method && methods.includes(bz.profile.method) ? bz.profile.method : methods[0];
   return `
     <button type="button" class="bz-back" data-bz="cart">‹ Mon panier</button>
+    ${bzStepper(1)}
     <h1>Finaliser ma commande</h1>
+    <details class="bz-group vp-card vp-summary"><summary><span>${count} article${count > 1 ? "s" : ""}</span><b>${money(grand)}</b></summary>
+      <ul class="bz-items">${groups.map(g => g.lines.map(l => `<li><span>${escapeHTML(l.product.name)}${l.variant ? " · " + escapeHTML(l.variant.label) : ""} × ${l.qty}</span><b>${money(l.product.price * l.qty)}</b></li>`).join("")).join("")}<li><span>Livraison</span><b>${fees ? money(fees) : "Offerte"}</b></li></ul>
+    </details>
     ${bz.checkoutError ? `<div class="bz-alert" role="alert">${escapeHTML(bz.checkoutError)}</div>` : ""}
     <form id="bzCheckoutForm" novalidate>
-      <label>Nom complet<input name="name" autocomplete="name" maxlength="80" value="${escapeHTML(p.name || "")}" required></label>
-      <label>Téléphone WhatsApp<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07 00 00 00 00" value="${escapeHTML(p.phone || "")}" required></label>
-      <label>Email (facultatif, pour suivre votre commande)<input name="email" type="email" autocomplete="email" maxlength="120" value="${escapeHTML(p.email || "")}"></label>
-      ${bzSavedSelect()}
-      <label>Ville<input name="city" autocomplete="address-level2" maxlength="60" placeholder="Abidjan" value="${escapeHTML(p.city || "")}" required></label>
-      <label>Commune (facultatif)<input name="commune" maxlength="30" placeholder="Cocody, Yopougon…" value="${escapeHTML(p.commune || "")}"></label>
-      <label>Quartier<input name="quartier" maxlength="30" placeholder="Angré, Niangon…" value="${escapeHTML(p.quartier || "")}" required></label>
-      <label>Rue, immeuble, porte (facultatif)<input name="address" maxlength="100" value="${escapeHTML(p.address || "")}"></label>
-      <label>Point de repère<input name="landmark" maxlength="50" placeholder="Près de la pharmacie…" value="${escapeHTML(p.landmark || "")}"></label>
-      <label>Instructions pour le livreur (facultatif)<input name="instructions" maxlength="50" placeholder="Appeler en arrivant" value="${escapeHTML(p.instructions || "")}"></label>
-      <label>Note pour le vendeur (facultatif)<input name="note" maxlength="300" value=""></label>
-      <fieldset>
-        <legend>Mode de paiement</legend>
-        ${methods.length ? methods.map(m => `<label class="bz-radio"><input type="radio" name="method" value="${m}" ${m === method ? "checked" : ""}> ${escapeHTML(BZ_PAY_METHOD[m] || m)}</label>`).join("")
-          : '<p class="bz-alert">Les boutiques de votre panier n\'acceptent aucun mode de paiement en commun. Commandez-les séparément.</p>'}
+      <section class="bz-group vp-card"><h2>Vos coordonnées</h2>
+        <label>Nom complet<input name="name" autocomplete="name" maxlength="80" value="${escapeHTML(p.name || "")}" required></label>
+        <label>Téléphone WhatsApp<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07 00 00 00 00" value="${escapeHTML(p.phone || "")}" required></label>
+        <label>Email (facultatif, pour suivre votre commande)<input name="email" type="email" autocomplete="email" maxlength="120" value="${escapeHTML(p.email || "")}"></label>
+      </section>
+      <section class="bz-group vp-card"><h2>Où livrer</h2>
+        ${bzSavedSelect()}
+        <label>Ville<input name="city" autocomplete="address-level2" maxlength="60" placeholder="Abidjan" value="${escapeHTML(p.city || "")}" required></label>
+        <div class="vp-two">
+          <label>Commune (facultatif)<input name="commune" maxlength="30" placeholder="Cocody…" value="${escapeHTML(p.commune || "")}"></label>
+          <label>Quartier<input name="quartier" maxlength="30" placeholder="Angré…" value="${escapeHTML(p.quartier || "")}" required></label>
+        </div>
+        <label>Point de repère<input name="landmark" maxlength="50" placeholder="Près de la pharmacie…" value="${escapeHTML(p.landmark || "")}"></label>
+        <details class="vp-more"${p.address || p.instructions || p.note ? " open" : ""}><summary>Ajouter des précisions (facultatif)</summary>
+          <label>Rue, immeuble, porte (facultatif)<input name="address" maxlength="100" value="${escapeHTML(p.address || "")}"></label>
+          <label>Instructions pour le livreur (facultatif)<input name="instructions" maxlength="50" placeholder="Appeler en arrivant" value="${escapeHTML(p.instructions || "")}"></label>
+          <label>Note pour le vendeur (facultatif)<input name="note" maxlength="300" value="${escapeHTML(p.note || "")}"></label>
+        </details>
+      </section>
+      <section class="bz-group vp-card"><h2>Paiement</h2>
+        <fieldset>
+          <legend>Mode de paiement</legend>
+          ${methods.length ? methods.map(m => `<label class="bz-radio vp-pay"><input type="radio" name="method" value="${m}" ${m === method ? "checked" : ""}> <span>${escapeHTML(BZ_PAY_METHOD[m] || m)}</span></label>`).join("")
+            : '<p class="bz-alert">Les boutiques de votre panier n\'acceptent aucun mode de paiement en commun. Commandez-les séparément.</p>'}
+        </fieldset>
         <p class="bz-meta">${ELECTRONIC_PAYMENTS_ENABLED ? "Le paiement Mobile Money est confirmé par le vendeur après réception : votre commande n'est jamais marquée « payée » automatiquement." : "Vous payez à la réception, directement au vendeur ou à son livreur."}</p>
         ${groups.map(g => `<p class="bz-meta"><b>${escapeHTML((g.store && g.store.name) || "Boutique")}</b> accepte : ${escapeHTML(deliveryMeans(g.store))}</p>`).join("")}
-        <p class="bz-meta">⚠️ Ne payez qu'après avoir reçu et vérifié votre colis.</p>
-      </fieldset>
-      <div class="bz-total"><span>Total</span><b>${money(grand)}</b></div>
+        <p class="vp-warn">Ne payez qu'après avoir reçu et vérifié votre colis.</p>
+      </section>
       <p class="bz-meta">En confirmant, vous acceptez les <a href="#m/legal/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#m/legal/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>. Vos coordonnées sont transmises uniquement aux vendeurs concernés.</p>
-      <button type="submit" class="bz-btn primary full" id="bzConfirmBtn" ${methods.length && !bz.checkoutBusy ? "" : "disabled"}>${bz.checkoutBusy ? "Envoi en cours…" : "Confirmer ma commande"}</button>
+      <div class="vp-bar"><div class="bz-total"><span>Total</span><b>${money(grand)}</b></div><button type="submit" class="bz-btn primary" id="bzConfirmBtn" ${methods.length && !bz.checkoutBusy ? "" : "disabled"}>${bz.checkoutBusy ? "Envoi en cours…" : "Confirmer ma commande"}</button></div>
     </form>`;
 }
 
@@ -6881,12 +6943,13 @@ function bzDoneView(result) {
   const orders = result.orders || [];
   return `
     <section class="bz-done">
+      ${bzStepper(3)}
       <div class="bz-check-big">✓</div>
       <h1>Commande confirmée !</h1>
       <p>Merci ! Conservez vos numéros de commande pour suivre la livraison.</p>
       ${orders.map(o => `
-        <div class="bz-group">
-          <h3>${escapeHTML(o.order_number)}</h3>
+        <div class="bz-group vp-card">
+          <div class="vp-number"><h3>${escapeHTML(o.order_number)}</h3><button type="button" class="vp-copy" data-bz="copy" data-v="${escapeHTML(o.order_number)}">Copier</button></div>
           <p>${escapeHTML(o.store_name || "")} · <b>${money(o.total)}</b></p>
           <p class="bz-meta">${escapeHTML(BZ_PAY_METHOD[o.payment_method] || "")} : ${escapeHTML(deliveryMeans(Object.values(bz.stores).find(s => s.name === o.store_name)))}</p>
           <div class="bz-row">
@@ -6894,6 +6957,7 @@ function bzDoneView(result) {
             ${o.store_phone ? `<button type="button" class="bz-btn" data-bz="wa-order" data-phone="${escapeHTML(o.store_phone)}" data-n="${escapeHTML(o.order_number)}">💬 Contacter le vendeur</button>` : ""}
           </div>
         </div>`).join("")}
+      <div class="bz-group vp-card vp-next"><h2>Et maintenant ?</h2><ol><li>Le vendeur confirme votre commande.</li><li>Votre colis est préparé puis livré.</li><li>Vous vérifiez le colis, puis vous payez.</li></ol></div>
       <button type="button" class="bz-btn full" data-bz="home">Continuer mes achats</button>
     </section>`;
 }
@@ -7110,7 +7174,7 @@ async function bzSubmitCheckout(form) {
   else if (buyer.address.length > 300) problem = "Adresse trop longue : raccourcissez-la.";
   else if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) problem = "Adresse email invalide (ou laissez la case vide).";
   else if (!method) problem = "Choisissez un mode de paiement.";
-  if (problem) { bz.checkoutError = problem; bz.profile = { ...buyer, ...place, email, method }; bzRender(); return; }
+  if (problem) { bz.checkoutError = problem; bz.profile = { ...buyer, ...place, address: String(fd.get("address") || "").trim(), email, method }; bzRender(); document.querySelector("#bzMain .bz-alert")?.scrollIntoView({ block: "center" }); return; }
 
   bz.profile = { name: buyer.name, phone: buyer.phone, ...place, email, method };
   bzWrite(BZ_PROFILE_KEY, bz.profile);
@@ -7212,13 +7276,18 @@ function bzOnClick(event) {
 
   if (act === "track" || act === "store" || act === "legal") { if (el.tagName === "A") event.preventDefault(); }
 
+  /* Changer de page fait sortir du rayon d'une marque. */
+  if (["home", "market", "all", "group", "rayons", "menu-go", "see", "tab"].includes(act)) bz.f.brand = "";
+  if (act === "brand") { bz.f.brand = v; bz.f.group = ""; bz.f.cat = ""; bz.showAll = true; bz.tab = "products"; bzRender(); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; return; }
+
   if (act === "open") bzOpenDetail(el.dataset.id);
   else if (act === "close-detail") { bz.detail = null; bzRender(); }
   else if (act === "group") { bz.f.group = v; bz.f.cat = ""; bz.showAll = true; bz.tab = "products"; bzRender(); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; }
   else if (act === "rayons") { bz.detail = null; bz.showAll = false; bz.f.cat = ""; bz.f.group = ""; bz.f.q = ""; bz.tab = "products"; bzGo("#m"); bzRender(); document.getElementById("vmRayons")?.scrollIntoView({ block: "center" }); }
   else if (act === "home") { bz.detail = null; bz.f.group = ""; bz.showAll = false; bz.f.cat = ""; bz.tab = "products"; bzGo("#m"); bzRender(); }
   else if (act === "cart") bzGo("#m/panier");
-  else if (act === "checkout") { bz.checkoutError = ""; bzGo("#m/commande"); }
+  else if (act === "checkout") { bz.checkoutError = ""; bzGo("#m/commande"); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; }
+  else if (act === "copy") { Promise.resolve(navigator.clipboard?.writeText(v)).then(() => bzToast(navigator.clipboard ? "Numéro copié." : "Notez le numéro : " + v), () => bzToast("Notez le numéro : " + v)); }
   else if (act === "reload") bzLoadCatalog();
   else if (act === "legal") { bz.detail = null; bzGo("#m/legal/" + v); }
   else if (act === "tab") { bz.tab = v; bzRender(); }

@@ -284,7 +284,7 @@
     });
     document.addEventListener("focusout", () => follow(null, 250, true));
     /* Quand la page bouge ou change de taille, il vérifie qu'il ne cache rien. */
-    const recheck = () => { if (!dock.classList.contains("is-boxed") && (x || y)) follow(null, 450, true); };
+    const recheck = e => { if (e?.target?.matches?.(".vm-slides,.vm-shots")) return; if (!dock.classList.contains("is-boxed") && (x || y)) follow(null, 450, true); };
     addEventListener("scroll", recheck, { passive: true, capture: true });
     addEventListener("resize", () => { pinned = false; place(0, 0, 0); follow(null, 300, true); });
     addEventListener("hashchange", () => follow(null, 500, true));

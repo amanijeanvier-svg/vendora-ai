@@ -121,6 +121,19 @@
     return found.length > 3 ? found.replace(/s$/, "") : found;
   }
 
+  /* Niveau 3 : les questions sur les chiffres de la boutique. « comment… » reste une demande de conseil. */
+  function sellerTopic(q) {
+    if (/(combien.*jour|quand|expire|termine|fini|reste).*(abonnement|formule|essai)|(abonnement|formule|essai).*(quand|expire|termine|fini|reste|jours)/.test(q)) return "subscription";
+    if (/^(comment|pourquoi|que faire)/.test(q)) return "";
+    if (/point du jour|resume|bilan|quoi de neuf|ma journee/.test(q)) return "summary";
+    if (/(pas paye|non paye|impaye|me doit|doivent|qui.*doit|qui.*pas.*paye|encaisser)/.test(q)) return "unpaid";
+    if (/(stock (faible|bas|fini)|presque fini|bientot fini|rupture|epuise|reapprovisionner|racheter|produits? finis?)/.test(q)) return "low";
+    if (/(meilleur|plus vendu|marche le mieux|se vend le mieux)/.test(q)) return "top";
+    if (/a confirmer|combien.*commande|commandes? en attente|(dois|faut).*confirmer/.test(q)) return "to_confirm";
+    if (/(combien|total).*(vendu|gagne|encaisse|fait)|j ai (vendu|gagne)|(mes )?(ventes?|recettes?).*(jour|aujourd|hier|semaine|mois)|^mes ventes$|chiffre d'? ?affaires?/.test(q)) return "sales";
+    return "";
+  }
+
   function understand(message, role) {
     const q = correct(message);
     if (!q) return { intent: "empty" };
@@ -141,8 +154,8 @@
       return classifyIntent(q, role);
     }
     if (role === "seller") {
-      if (/(combien|total).*(vendu|gagne|fait|vente)|(vente|recette).*(jour|semaine|mois)|chiffre/.test(q) && !/comment/.test(q)) return { intent: "data", page: "stats", text: "Je ne sais pas encore calculer vos chiffres moi-même. Voici où les voir : le tableau de bord et vos commandes." };
-      if (/(pas paye|non paye|impaye|doit).*|qui.*paye/.test(q) && !/comment/.test(q)) return { intent: "data", page: "orders", text: "Je ne sais pas encore faire la liste des impayés. Ouvrez vos commandes : le paiement de chacune y est indiqué." };
+      const topic = sellerTopic(q);
+      if (topic) return { intent: "data", topic };
       if (/logo/.test(q)) return { intent: "answer", text: "Dans « Ma boutique », à « Logo de la boutique », touchez « Choisir une photo », cadrez, puis validez.", action: "store" };
       if (/(ajoute|ajouter|ajout|mettre|mets|publie|publier|rajoute|creer|cree|enregistrer).*(produit|article)|nouveau (produit|article)/.test(q) && !/comment/.test(q)) return { intent: "add_product" };
       if (/(supprim|efface|retire|enleve).*(produit|article)/.test(q)) return { intent: "answer", text: "Dans « Mes produits », utilisez le bouton de suppression de la fiche. Un produit lié à des commandes non annulées peut être protégé.", action: "products" };
@@ -155,5 +168,5 @@
     return classifyIntent(q, role);
   }
 
-  return Object.freeze({ REQUIRED_STORE_FIELDS, clean, correct, searchWord, understand, missingStoreFields, classifyIntent, decidePrompt });
+  return Object.freeze({ REQUIRED_STORE_FIELDS, clean, correct, searchWord, sellerTopic, understand, missingStoreFields, classifyIntent, decidePrompt });
 });

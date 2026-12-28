@@ -279,6 +279,7 @@
     return run ? [{ label: run[0], primary: true, run: run[1] }] : [];
   }
   function findProduct(word) {
+    if (typeof bz !== "undefined") bz.f.brand = "";
     navigateBuyer("#m");
     later(() => {
       const box = $("#bzSearch");
@@ -304,6 +305,69 @@
     show("Je ne suis pas sûr. Voulez-vous dire :", reply.suggestions.slice(0, 3).map(q => ({ label: q, run: () => fromAssistant(q) })), "thinking");
     return true;
   }
+  /* ---- Niveau 3 : les chiffres de la boutique connectée. Lecture seule, rien n'est modifié ni envoyé. ---- */
+  const fcfa = v => Math.round(Number(v) || 0).toLocaleString("fr-FR") + " FCFA";
+  const plural = (n, word) => n + " " + word + (n > 1 ? "s" : "");
+  const names = list => list.slice(0, 4).join("\n• ") + (list.length > 4 ? "\n• et " + (list.length - 4) + " autre(s)" : "");
+  const DAY = 864e5;
+  function shopData() {
+    const store = typeof cloudStore !== "undefined" ? cloudStore : null;
+    const online = store && window.vendoraOrdersStore === store.id && typeof cloudOrders !== "undefined" ? cloudOrders : null;
+    const local = typeof data !== "undefined" ? data : { products: [], orders: [] };
+    return { store, online, local };
+  }
+  function figures() {
+    const { store, online, local } = shopData();
+    let all = typeof dashboardOrders === "function" ? dashboardOrders() : [];
+    /* Commandes en ligne pas encore relues pour CETTE boutique : on ne compte que les ventes notées sur l'appareil. */
+    if (store && !online) all = all.slice(0, (local.orders || []).length);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const since = from => all.filter(o => o.status === "completed" && o.createdAt >= from);
+    const total = list => list.reduce((s, o) => s + Number(o.total || 0), 0);
+    const waiting = (online || []).filter(o => ["pending", "on_hold"].includes(o.status)).map(o => (o.order_number || "Commande") + " — " + (o.customer_name || "client") + " — " + fcfa(o.total_amount))
+      .concat((local.orders || []).filter(o => o.status === "pending").map(o => (o.customer || "client") + " — " + fcfa(o.total)));
+    const due = (online || []).filter(o => o.status === "delivered" && !["paid", "refunded"].includes(o.payment_status)).map(o => (o.order_number || "") + " — " + (o.customer_name || "client") + " — " + fcfa(o.total_amount))
+      .concat((local.orders || []).filter(o => o.status !== "cancelled" && Number(o.total || 0) > Number(o.amountPaid || 0)).map(o => (o.customer || "client") + " — " + fcfa(Number(o.total || 0) - Number(o.amountPaid || 0))));
+    const running = (online || []).filter(o => ["confirmed", "preparing", "shipping"].includes(o.status) && o.payment_status !== "paid").length;
+    const low = typeof lowStockItems === "function" ? lowStockItems() : [];
+    const sold = {};
+    since(Date.now() - 30 * DAY).forEach(o => (o.lines || []).forEach(l => { if (l.name) sold[l.name] = (sold[l.name] || 0) + Number(l.quantity || 0); }));
+    return {
+      partial: !!store && !online,
+      day: since(today.getTime()), week: since(today.getTime() - 6 * DAY), month: since(today.getTime() - 29 * DAY), total,
+      received: all.filter(o => o.status !== "cancelled" && o.createdAt >= today.getTime()).length,
+      waiting, due, running, low,
+      top: Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    };
+  }
+  function subscriptionText() {
+    const { store } = shopData();
+    const sub = store && window.vendoraSubStore === store.id ? window.vendoraSub : null;
+    if (!sub) return "Je n'ai pas encore pu lire votre abonnement. Ouvrez « Mon abonnement ».";
+    if (!sub.has_subscription) return "Je ne vois pas d'abonnement actif sur votre boutique.";
+    const end = Date.parse(sub.ends_at);
+    const label = sub.status === "trialing" ? "Votre essai gratuit" : "Votre formule " + (sub.plan_name || "");
+    if (!end) return label.trim() + " : je ne connais pas la date de fin.";
+    const date = new Date(end).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+    if (end <= Date.now()) return label.trim() + " est terminé(e) depuis le " + date + ".";
+    return label.trim() + " finit le " + date + " : il reste " + plural(Math.ceil((end - Date.now()) / DAY), "jour") + ".";
+  }
+  function tell(topic) {
+    if (waitForSync()) return;
+    const button = (label, page) => ({ label, primary: true, run: () => runSellerAction(page) });
+    if (topic === "subscription") return show(subscriptionText(), [button("Voir mon abonnement", "subscription")]);
+    const f = figures();
+    const note = f.partial ? "\n\nAttention : je n'ai pas encore pu lire vos commandes en ligne ; ce résultat est incomplet." : "";
+    const orders = [button("Voir mes commandes", "orders")];
+    const sales = list => fcfa(f.total(list)) + " (" + plural(list.length, "commande") + ")";
+    if (topic === "sales") return show("Vos ventes abouties :\n• Aujourd'hui : " + sales(f.day) + "\n• 7 jours : " + sales(f.week) + "\n• 30 jours : " + sales(f.month) + "\n\nUne vente compte quand la commande est terminée, ou livrée et payée." + note, orders);
+    if (topic === "to_confirm") return show((f.waiting.length ? plural(f.waiting.length, "commande") + " à confirmer :\n• " + names(f.waiting) : "Aucune commande à confirmer.") + note, orders);
+    if (topic === "unpaid") return show((f.due.length ? "À encaisser :\n• " + names(f.due) : "Aucune commande livrée en attente de paiement.") + (f.running ? "\n\n" + plural(f.running, "commande") + " en cours : le client paiera à la réception." : "") + note, orders);
+    if (topic === "low") return show(f.low.length ? "Stock bas ou fini :\n• " + names(f.low.map(i => i.product.name + (i.label ? " (" + i.label + ")" : "") + " : " + i.stock)) : "Aucun produit en stock bas.", [button("Ouvrir Mes produits", "products")]);
+    if (topic === "top") return show((f.top.length ? "Vos meilleures ventes sur 30 jours :\n• " + f.top.map(t => t[0] + " : " + t[1]).join("\n• ") : "Pas encore de vente aboutie sur 30 jours.") + note, orders);
+    show("Votre point du jour :\n• " + plural(f.received, "commande") + " reçue(s) aujourd'hui\n• " + plural(f.waiting.length, "commande") + " à confirmer\n• " + plural(f.due.length, "paiement") + " à encaisser\n• " + plural(f.low.length, "article") + " en stock bas\n• Vendu aujourd'hui : " + fcfa(f.total(f.day)) + note,
+      f.waiting.length ? orders : f.low.length ? [button("Ouvrir Mes produits", "products")] : orders);
+  }
   function ask(message) {
     const c = context();
     if (c.blocked) {
@@ -319,7 +383,7 @@
       return show("Je n'ai pas bien compris. Que voulez-vous faire ?", homeActions("buyer"), "thinking");
     }
     if (found.intent === "answer") return show(found.text, [{ label: PAGE_BUTTON[found.action], primary: true, run: () => runSellerAction(found.action) }]);
-    if (found.intent === "data") return show(found.text, [{ label: PAGE_BUTTON[found.page], primary: true, run: () => runSellerAction(found.page) }], "thinking");
+    if (found.intent === "data") return tell(found.topic);
     if (found.intent === "ask_assistant" && fromAssistant(found.question)) return;
     if (found.intent === "advice") return runSellerAction("advice", message);
     if (!["unknown", "empty", "ask_assistant", "unsupported_context"].includes(found.intent)) return runSellerAction(found.intent, message);
@@ -335,6 +399,7 @@
       { label: "Visite guidée", run: () => startTour("buyer") }
     ];
     if (r === "seller") return [
+      { label: "Mon point du jour", run: () => tell("summary") },
       { label: "Faire le point sur ma boutique", primary: true, run: inspectStore },
       { label: "Ajouter un produit", run: () => runSellerAction("add_product") },
       { label: "Voir mes produits", run: () => runSellerAction("products") },

@@ -43,3 +43,5 @@
 @media(max-height:620px){#vbot-panel .vbot-body{max-height:44vh}#vbot-panel .vbot-message{font-size:13px}}
 #vbot-panel #vbot-bubble-tools{margin-top:4px}
 #vbot-panel .vbot-body{max-height:min(40vh,320px)}
+
+#vbot-message{white-space:pre-line}
