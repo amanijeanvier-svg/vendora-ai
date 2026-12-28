@@ -838,6 +838,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 <link rel="stylesheet" href="vbot-perso.css">
 <link rel="stylesheet" href="vbot-intelligence.css">
 <link rel="stylesheet" href="vendora-studio.css">
+<link rel="stylesheet" href="vendora-market.css">
 </head>
 
 <body class="auth-locked">
@@ -1896,7 +1897,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
         <button type="button" class="bz-iconbtn" data-bz="menu" aria-label="Menu"><span class="emo">☰</span><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
     </div>
-    <div class="bz-search" id="bzSearchWrap"><input id="bzSearch" type="search" placeholder="Rechercher un produit ou une boutique…" autocomplete="off"></div>
+    <div class="bz-search" id="bzSearchWrap"><input id="bzSearch" type="search" placeholder="Rechercher un produit ou une boutique…" autocomplete="off"><button type="button" class="vm-filter" data-bz="fsheet" data-v="all" aria-label="Trier et filtrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
   </header>
   <div class="bz-menu" id="bzMenu" hidden>
     <div class="bz-menu-panel" role="dialog" aria-label="Menu">
@@ -1913,11 +1914,13 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
   </div>
   <main class="bz-main" id="bzMain"></main>
   <div class="bz-sheet" id="bzSheet" hidden></div>
+  <nav class="vm-nav" id="vmNav" aria-label="Navigation du marché"></nav>
   <div class="bz-toast" id="bzToast" role="status"></div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<script src="vendora-market.js"></script>
 <script>
 /* =========================================
    VENDORA AI — APPLICATION
@@ -2841,7 +2844,7 @@ async function saveProduct(event) {
 }
 
 /* L'ordre compte : les libellés précis passent avant les mots généraux. */
-const BZ_ICONS = [[/vivres|igname|f[ée]culent|c[ée]r[ée]ale/i, "🍠"], [/fruit|l[ée]gume/i, "🥬"], [/\bplats?\b|repas/i, "🍲"], [/poisson|viande/i, "🐟"], [/[ée]pice|condiment/i, "🌶️"], [/p[âa]tiss|douceur|g[âa]teau/i, "🍰"], [/^boissons?$/i, "🥤"], [/accessoires? t[ée]l[ée]phone/i, "🔌"], [/t[ée]l[ée]phone|tablette/i, "📱"], [/ordinateur|informatique/i, "💻"], [/t[ée]l[ée]vision|\btv\b/i, "📺"], [/audio|\bson\b/i, "🔊"], [/jeux vid|console/i, "🎮"], [/photo|cam[ée]ra/i, "📷"], [/r[ée]frig|cong[ée]l/i, "🧊"], [/laver/i, "🧺"], [/fers? [àa] repasser/i, "♨️"], [/ventil|clim/i, "❄️"], [/cuisini|four\b|[ée]lectrom/i, "🍳"], [/meuble/i, "🛋️"], [/vaisselle|cuisine|d[ée]co|maison|literie/i, "🏠"], [/outil|brico/i, "🛠️"], [/[ée]nergie|solaire/i, "🔋"], [/b[ée]b[ée]|enfant|jouet|pu[ée]ricult/i, "🧸"], [/livre/i, "📚"], [/scolaire|papeterie|bureau/i, "✏️"], [/sport|fitness/i, "⚽"], [/musique|instrument/i, "🎸"], [/artisan|\bart\b/i, "🎨"], [/animaux/i, "🐾"], [/jardin|agri/i, "🌱"], [/auto|moto|v[ée]hicule/i, "🚗"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/bijou|montre/i, "💍"], [/parfum|beaut|cosm|soin|cheveu|perruque|hygi/i, "💄"], [/pagne|tissu|robe|v[êe]tement|mode|habit|tenue|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/\bsacs?\b/i, "👜"], [/accessoire|lunette/i, "🕶️"]];
+const BZ_ICONS = [[/vivres|igname|f[ée]culent|c[ée]r[ée]ale/i, "🍠"], [/fruit|l[ée]gume/i, "🥬"], [/\bplats?\b|\brepas\b/i, "🍲"], [/poisson|viande/i, "🐟"], [/[ée]pice|condiment/i, "🌶️"], [/p[âa]tiss|douceur|g[âa]teau/i, "🍰"], [/^boissons?$/i, "🥤"], [/accessoires? t[ée]l[ée]phone/i, "🔌"], [/t[ée]l[ée]phone|tablette/i, "📱"], [/ordinateur|informatique/i, "💻"], [/t[ée]l[ée]vision|\btv\b/i, "📺"], [/audio|\bson\b/i, "🔊"], [/jeux vid|console/i, "🎮"], [/photo|cam[ée]ra/i, "📷"], [/r[ée]frig|cong[ée]l/i, "🧊"], [/laver/i, "🧺"], [/fers? [àa] repasser/i, "♨️"], [/ventil|clim/i, "❄️"], [/cuisini|four\b|[ée]lectrom/i, "🍳"], [/meuble/i, "🛋️"], [/vaisselle|cuisine|d[ée]co|maison|literie/i, "🏠"], [/outil|brico/i, "🛠️"], [/[ée]nergie|solaire/i, "🔋"], [/b[ée]b[ée]|enfant|jouet|pu[ée]ricult/i, "🧸"], [/livre/i, "📚"], [/scolaire|papeterie|bureau/i, "✏️"], [/sport|fitness/i, "⚽"], [/musique|instrument/i, "🎸"], [/artisan|\bart\b/i, "🎨"], [/animaux/i, "🐾"], [/jardin|agri/i, "🌱"], [/auto|moto|v[ée]hicule/i, "🚗"], [/aliment|nourriture|boisson|[ée]picerie/i, "🍎"], [/bijou|montre/i, "💍"], [/parfum|beaut|cosm|soin|cheveu|perruque|hygi/i, "💄"], [/pagne|tissu|robe|v[êe]tement|mode|habit|tenue|jupe|chemise/i, "👗"], [/chaussure|basket|sandale/i, "👟"], [/\bsacs?\b/i, "👜"], [/accessoire|lunette/i, "🕶️"]];
 function bzCatIcon(c) { const m = BZ_ICONS.find(x => x[0].test(c)); return m ? m[1] : "🛍️"; }
 
 function renderProducts() {
@@ -6230,7 +6233,7 @@ const BZ_STEPS = ["pending", "confirmed", "preparing", "shipping", "delivered", 
 const bz = {
   loaded: false, loading: false, error: "",
   products: [], stores: {}, popular: {},
-  f: { q: "", cat: "", sort: "new", size: "", color: "", maxPrice: "", inStock: true, bizOnly: false },
+  f: { q: "", cat: "", sort: "new", size: "", color: "", maxPrice: "", inStock: true, bizOnly: false, group: "" },
   showAll: false,
   grades: [], gradeById: {},
   tab: "products",
@@ -6374,6 +6377,7 @@ function bzFilteredProducts(storeId) {
       if (!hay.includes(q)) return false;
     }
     if (f.cat && p.category !== f.cat) return false;
+    if (f.group && VendoraMarket.groupOf(p.category) !== f.group) return false;
     if (f.maxPrice !== "" && p.price > Number(f.maxPrice)) return false;
     if (f.inStock && bzStock(p) <= 0) return false;
     if (f.size) {
@@ -6464,7 +6468,7 @@ function bzToast(message) {
 function bzImg(product, cls) {
   return product.image
     ? `<img class="${cls}" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy">`
-    : `<div class="${cls} bz-noimg">${bzCatIcon(product.category || "")}</div>`;
+    : `<div class="${cls} bz-noimg">${VendoraMarket.placeholder(product.category || "")}</div>`;
 }
 
 function bzGalleryHTML(p) {
@@ -6523,16 +6527,15 @@ function bzProductCard(p) {
     : `<button type="button" class="bz-plus" data-bz="quick-add" data-id="${escapeHTML(p.id)}" aria-label="Ajouter au panier">+</button>`;
   return `
     <article class="bz-card ${out ? "out" : ""}" data-bz="open" data-id="${escapeHTML(p.id)}" role="button" tabindex="0">
-      ${bzImg(p, "bz-card-img")}
+      ${p.image ? bzImg(p, "bz-card-img") : VendoraMarket.placeholder(p.category)}
       ${tags.length ? `<div class="bz-tags">${tags.join("")}</div>` : ""}
       <div class="bz-card-body">
+        <span class="vm-shop"><span class="bz-store-logo has-logo-slot">${storeLogoInner(store.name || "", store.logo_url)}</span><em>${escapeHTML(store.name || "")}${store.city ? " · " + escapeHTML(store.city) : ""}</em></span>
         <strong>${escapeHTML(p.name)}</strong>
-        <span class="bz-price">${money(p.price)}</span>
         ${bzRatingHTML(p.id)}
-        <small>${escapeHTML(store.name || "")}${store.city ? " · " + escapeHTML(store.city) : ""}</small>
         ${free ? '<small class="bz-free">🚚 Livraison offerte</small>' : ""}
+        <span class="vm-buy"><span class="bz-price">${money(p.price)}</span>${plus}</span>
       </div>
-      ${plus}
     </article>`;
 }
 
@@ -6547,11 +6550,12 @@ function bzFilterCount() {
 function bzFiltersHTML(storeId) {
   const f = bz.f;
   bz.filterStore = storeId || null;
-  const cats = Array.from(new Set(bzFilterPool(storeId).map(p => p.category))).sort((a, b) => a.localeCompare(b, "fr"));
+  const inGroup = p => !f.group || storeId || VendoraMarket.groupOf(p.category) === f.group;
+  const cats = Array.from(new Set(bzFilterPool(storeId).filter(inGroup).map(p => p.category))).sort((a, b) => a.localeCompare(b, "fr"));
   const n = bzFilterCount();
   return `
     <div class="bz-chips">
-      <button type="button" class="bz-chip ${f.cat === "" ? "active" : ""}" data-bz="cat" data-v="">Tout</button>
+      <button type="button" class="bz-chip ${f.cat === "" ? "active" : ""}" data-bz="cat" data-v="">${f.group && !storeId ? "Tout le rayon" : "Tout"}</button>
       ${cats.map(c => `<button type="button" class="bz-chip ${f.cat === c ? "active" : ""}" data-bz="cat" data-v="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join("")}
     </div>
     <div class="bz-fbar" role="group" aria-label="Trier et filtrer">
@@ -6620,43 +6624,41 @@ function bzMarketHome() {
   const free = inStock.filter(p => { const s = bz.stores[p.storeId]; return s && s.delivery_fee != null && Number(s.delivery_fee) === 0; }).slice(0, 12);
   const top = (bz.grades || []).map(g => stores.find(s => s.id === g.store_id)).filter(Boolean).slice(0, 8);
   const topStores = top.length ? `<section class="bz-sec"><div class="bz-sec-head"><h2>Meilleures boutiques</h2><button type="button" data-bz="tab" data-v="stores">Voir tout ›</button></div><div class="bz-hrail">${top.map(s => `<div class="bz-hitem wide">${bzStoreCard(s)}</div>`).join("")}</div></section>` : "";
-  const catSecs = catList.filter(c => cats[c] >= 2).slice(0, 4).map(c => bzRail(`<span class="emo">${bzCatIcon(c)} </span>${escapeHTML(c)}`, inStock.filter(p => p.category === c).slice(0, 12), "cat:" + c)).join("");
+  /* Une rangée n'apparaît que si elle apprend quelque chose : au moins 4 articles. */
+  const rail = (title, list, see) => list.length >= 4 ? bzRail(title, list, see) : "";
   return `
-    <section class="bz-hero"><h1>Le marché en ligne des boutiques de Côte d'Ivoire</h1>
-      <p>${inStock.length} produit${inStock.length > 1 ? "s" : ""} · ${stores.length} boutique${stores.length > 1 ? "s" : ""}</p></section>
-    <section class="bz-sec"><div class="bz-sec-head"><h2>Catégories</h2></div>
-      <div class="bz-catrail"><button type="button" class="bz-cat" data-bz="all"><i><span class="emo">🛒</span><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg></i><span>Tout voir</span></button>
-      ${catList.map(c => `<button type="button" class="bz-cat" data-bz="cat" data-v="${escapeHTML(c)}"><i><span class="emo">${bzCatIcon(c)}</span>${bzCatPicture(c)}</i><span>${escapeHTML(c)}</span></button>`).join("")}</div></section>
+    ${VendoraMarket.hero()}
+    ${VendoraMarket.tiles()}
     ${bzRail("✔ Sélection Business", inStock.filter(p => bzIsBiz(p.storeId)).sort((a, b) => bz.biz[a.storeId] - bz.biz[b.storeId] || b.createdAt - a.createdAt).slice(0, 12), "")}
-    ${bzRail('<span class="emo">🆕 </span>Nouveautés', news, "sort:new")}
-    ${bzRail('<span class="emo">🔥 </span>Les plus populaires', pop, "sort:popular")}
-    ${bzRail("⭐ Bien notés", rated, "sort:rated")}
-    ${bzRail("🚚 Livraison offerte", free, "")}
+    ${rail("Les plus populaires", pop, "sort:popular")}
+    ${rail("Bien notés", rated, "sort:rated")}
+    ${rail("Livraison offerte", free, "")}
     ${topStores}
-    ${catSecs}`;
+    <section class="vm-sec"><div class="vm-head"><h2>Nouveautés</h2>${inStock.length > 12 ? '<button type="button" data-bz="see" data-v="sort:new">Tout voir</button>' : ""}</div>
+      ${news.length ? `<div class="bz-grid">${news.map(bzProductCard).join("")}</div>` : '<p class="bz-empty">Les premiers articles arrivent bientôt.</p>'}</section>`;
 }
 
 function bzHomeView() {
-  const marketMode = bz.tab !== "stores" && !bz.showAll && !bz.f.q.trim() && !bz.f.cat && bzFilterCount() === 0 && bz.products.length > 0;
-  if (marketMode) return `<div class="bz-tabs">
-      <button type="button" class="active" data-bz="tab" data-v="products">Produits</button>
-      <button type="button" data-bz="tab" data-v="stores">Boutiques (${Object.keys(bz.stores).length})</button></div>${bzMarketHome()}`;
-  const list = bzFilteredProducts(null);
+  const marketMode = bz.tab !== "stores" && !bz.showAll && !bz.f.q.trim() && !bz.f.cat && !bz.f.group && bzFilterCount() === 0;
+  if (marketMode) return bzMarketHome();
   const stores = Object.values(bz.stores).sort((a, b) => bzIsBiz(b.id) - bzIsBiz(a.id) || a.name.localeCompare(b.name, "fr"));
+  if (bz.tab === "stores" && !bz.f.q.trim()) return `
+    <div class="vm-title"><h1>Les boutiques (${stores.length})</h1></div>
+    <div class="bz-store-list vm-sec">${stores.map(s => bzStoreCard(s)).join("") || '<p class="bz-empty">Aucune boutique pour le moment.</p>'}</div>
+    ${window.VendoraGrades ? window.VendoraGrades.topHTML(bz.grades, bz.f.bizOnly) : ""}`;
+  const list = bzFilteredProducts(null);
+  const group = bz.f.group && !bz.f.q.trim() ? VendoraMarket.info(bz.f.group) : null;
+  const art = group ? VendoraMarket.placeholder(bz.f.cat || (window.VendoraCategories.groups.find(g => g[0] === group.id) || [0, ["Autres"]])[1][0]) : "";
+  const bare = group && !bz.products.some(p => VendoraMarket.groupOf(p.category) === group.id);
+  const empty = bare
+    ? `<div class="vm-empty">${VendoraMarket.info(group.id).photo ? "" : art}<p>Aucun article dans ce rayon pour le moment.</p><button type="button" class="bz-btn" data-bz="market">Voir les autres rayons</button></div>`
+    : `<p class="bz-empty">${bz.products.length ? "Aucun produit ne correspond à votre recherche." : "Aucun produit n'est disponible pour le moment."}</p>`;
   return `
-    <div class="bz-tabs">
-      <button type="button" class="${bz.tab === "products" ? "active" : ""}" data-bz="tab" data-v="products">Produits</button>
-      <button type="button" class="${bz.tab === "stores" ? "active" : ""}" data-bz="tab" data-v="stores">Boutiques (${stores.length})</button>
-    </div>
-    ${bz.tab === "stores" ? `
-      ${window.VendoraGrades ? window.VendoraGrades.topHTML(bz.grades, bz.f.bizOnly) : ""}
-      <div class="bz-store-list">${stores.map(s => bzStoreCard(s)).join("") || '<p class="bz-empty">Aucune boutique pour le moment.</p>'}</div>
-    ` : `
-      <button type="button" class="bz-back" data-bz="market">‹ Accueil du marché</button>
-      ${bzFiltersHTML(null)}
-      ${bzBizNote()}
-      ${list.length ? `<div class="bz-grid">${list.map(bzProductCard).join("")}</div>` : `<p class="bz-empty">${bz.products.length ? "Aucun produit ne correspond à votre recherche." : "Aucun produit n'est disponible pour le moment."}</p>`}
-    `}`;
+    <button type="button" class="bz-back" data-bz="market">‹ Accueil du marché</button>
+    ${group ? VendoraMarket.banner(group.id) || `<div class="vm-title">${art}<h1>${escapeHTML(group.id)}</h1></div>` : ""}
+    ${bare ? "" : bzFiltersHTML(null)}
+    ${bare ? "" : bzBizNote()}
+    ${list.length ? `<div class="bz-grid">${list.map(bzProductCard).join("")}</div>` : empty}`;
 }
 
 function bzBizNote() {
@@ -7023,6 +7025,9 @@ function bzRender() {
   if (back) back.textContent = currentUser ? "Mon espace vendeur" : "Vendre sur VENDORA";
   bzUpdateSellTop();
   bzUpdateCartBadge();
+  const filterButton = document.querySelector(".vm-filter");
+  if (filterButton) { const n = bzFilterCount(); if (n) filterButton.dataset.n = n; else delete filterButton.dataset.n; }
+  VendoraMarket.nav(["checkout", "done"].includes(route.name) ? null : route.name === "track" ? "track" : route.name === "home" || route.name === "store" ? (bz.tab === "stores" || route.name === "store" ? "stores" : "home") : "");
 
   if (bz.loading && !bz.loaded) { main.innerHTML = '<p class="bz-empty">Chargement des produits…</p>'; return; }
   if (bz.error && !bz.loaded && route.name !== "track") {
@@ -7032,6 +7037,7 @@ function bzRender() {
 
   clearInterval(bz.trackTimer);
   let html = "";
+  bz.filterStore = null;
   if (route.name === "home") html = bzHomeView();
   else if (route.name === "store") html = bzStoreView(route.slug);
   else if (route.name === "cart") html = bzCartView();
@@ -7208,22 +7214,24 @@ function bzOnClick(event) {
 
   if (act === "open") bzOpenDetail(el.dataset.id);
   else if (act === "close-detail") { bz.detail = null; bzRender(); }
-  else if (act === "home") { bz.detail = null; bz.showAll = false; bz.f.cat = ""; bz.tab = "products"; bzGo("#m"); bzRender(); }
+  else if (act === "group") { bz.f.group = v; bz.f.cat = ""; bz.showAll = true; bz.tab = "products"; bzRender(); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; }
+  else if (act === "rayons") { bz.detail = null; bz.showAll = false; bz.f.cat = ""; bz.f.group = ""; bz.f.q = ""; bz.tab = "products"; bzGo("#m"); bzRender(); document.getElementById("vmRayons")?.scrollIntoView({ block: "center" }); }
+  else if (act === "home") { bz.detail = null; bz.f.group = ""; bz.showAll = false; bz.f.cat = ""; bz.tab = "products"; bzGo("#m"); bzRender(); }
   else if (act === "cart") bzGo("#m/panier");
   else if (act === "checkout") { bz.checkoutError = ""; bzGo("#m/commande"); }
   else if (act === "reload") bzLoadCatalog();
   else if (act === "legal") { bz.detail = null; bzGo("#m/legal/" + v); }
   else if (act === "tab") { bz.tab = v; bzRender(); }
   else if (act === "cat") { bz.f.cat = v; bz.showAll = true; bzRender(); window.scrollTo(0, 0); }
-  else if (act === "all") { bz.showAll = true; bzRender(); window.scrollTo(0, 0); }
-  else if (act === "market") { bz.showAll = false; bz.f.cat = ""; bz.f.q = ""; const sb2 = document.getElementById("bzSearch"); if (sb2) sb2.value = ""; bz.f.sort = "new"; bz.f.size = ""; bz.f.color = ""; bz.f.maxPrice = ""; bz.f.inStock = true; bzRender(); window.scrollTo(0, 0); }
-  else if (act === "see") { const [k, ...r] = String(v).split(":"), val = r.join(":"); bz.showAll = true; if (k === "sort") { bz.f.sort = val; bz.f.cat = ""; } else if (k === "cat") { bz.f.cat = val; } bzRender(); window.scrollTo(0, 0); }
+  else if (act === "all") { bz.showAll = true; bz.tab = "products"; bz.f.group = ""; bz.f.cat = ""; bzRender(); window.scrollTo(0, 0); }
+  else if (act === "market") { bz.showAll = false; bz.tab = "products"; bz.f.group = ""; bz.f.cat = ""; bz.f.q = ""; const sb2 = document.getElementById("bzSearch"); if (sb2) sb2.value = ""; bz.f.sort = "new"; bz.f.size = ""; bz.f.color = ""; bz.f.maxPrice = ""; bz.f.inStock = true; bzRender(); window.scrollTo(0, 0); }
+  else if (act === "see") { const [k, ...r] = String(v).split(":"), val = r.join(":"); bz.showAll = true; bz.f.group = ""; if (k === "sort") { bz.f.sort = val; bz.f.cat = ""; } else if (k === "cat") { bz.f.cat = val; } bzRender(); window.scrollTo(0, 0); }
   else if (act === "menu") { const m = document.getElementById("bzMenu"); if (m) m.hidden = false; }
   else if (act === "menu-close") { const m = document.getElementById("bzMenu"); if (m) m.hidden = true; }
   else if (act === "menu-go") {
     const m = document.getElementById("bzMenu"); if (m) m.hidden = true; bz.detail = null;
     if (v === "track") bzGo("#m/suivi"); else if (v === "aide") bzGo("#m/legal/aide");
-    else { bz.tab = v === "stores" ? "stores" : "products"; bz.showAll = false; bz.f.cat = ""; bzGo("#m"); bzRender(); window.scrollTo(0, 0); }
+    else { bz.tab = v === "stores" ? "stores" : "products"; bz.showAll = false; bz.f.cat = ""; bz.f.group = ""; bz.f.q = ""; const box = document.getElementById("bzSearch"); if (box) box.value = ""; bzGo("#m"); bzRender(); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; }
   }
   else if (act === "sell") { event.preventDefault(); closeMarketplacePublic(); }
   else if (act === "store") { bz.detail = null; bzGo("#m/boutique/" + encodeURIComponent(v)); }
