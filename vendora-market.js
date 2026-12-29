@@ -136,21 +136,22 @@
     const found = BRANDS.find(b => new RegExp("\\b(" + b[1] + ")\\b").test(n) && !new RegExp("\\b(pour|compatible|type|style|facon|genre)\\s+(\\S+\\s+)?(" + b[1] + ")\\b").test(n));
     return found ? found[0] : "";
   }
-  /* Le second marché : les marques en carreaux, trois par rangée. L'image d'un carreau est le fichier
-     photo-marque-<nom>.jpg ; tant qu'il manque, le carreau reste uni avec le nom de la marque. */
+  /* Le second marché : les marques en carreaux, trois par rangée. Les logos sont réunis dans
+     photo-marques.jpg (6 colonnes, 3 lignes, dans l'ordre ci-dessous) ; sans ce fichier, le nom reste visible. */
   const FIRST = ["Nike", "Adidas", "Jordan", "Puma", "New Balance", "Lacoste", "Reebok", "Converse", "Under Armour", "Apple", "Samsung", "Tecno", "Infinix", "Itel", "Xiaomi", "Oraimo", "Sony", "LG"];
-  const brandFile = name => "photo-marque-" + plain(name).replace(/ /g, "-") + ".jpg";
+  const logo = name => { const i = FIRST.indexOf(name); return i < 0 ? "" : `<i class="vm-logo" style="background-position:${(i % 6) * 20}% ${Math.floor(i / 6) * 50}%"></i>`; };
   function brandMarket(products) {
     const count = {};
     products.forEach(x => { const b = brandOf(x.name); if (b) count[b] = (count[b] || 0) + 1; });
-    return `<div class="vm-title"><h1>Le marché des marques</h1></div>
-      <div class="vm-brands">${FIRST.map(b => `<button type="button" class="vm-brand" data-bz="brand" data-v="${b}" aria-label="${b}${count[b] ? ", " + count[b] + " article(s)" : ""}"><img src="${brandFile(b)}" alt="" loading="lazy" onerror="this.remove()"><b>${b}</b>${count[b] ? `<small>${count[b]}</small>` : ""}</button>`).join("")}</div>`;
+    return `<div class="vm-cover"><img src="photo-couverture-marques.jpg" alt="" onerror="this.remove()"><h1>Le marché des marques</h1></div>
+      <p class="vm-brandnote">VENDORA n’est pas partenaire de ces marques.</p>
+      <div class="vm-brands">${FIRST.map(b => `<button type="button" class="vm-brand" data-bz="brand" data-v="${b}" aria-label="${b}${count[b] ? ", " + count[b] + " article(s)" : ""}"><b>${b}</b>${logo(b)}${count[b] ? `<small>${count[b]}</small>` : ""}</button>`).join("")}</div>`;
   }
   const ORDER = ["Chaussures", "Maillots et tenues de sport", "Vêtements", "Sacs", "Bijoux et montres"];
   const rank = c => { const i = ORDER.indexOf(c); return i < 0 ? ORDER.length : i; };
   /* L'espace d'une marque : son enseigne, puis un rayon par type d'article. */
   function brandHead(name, total) {
-    return `<div class="vm-brandhead"><img src="${brandFile(name)}" alt="" onerror="this.remove()"><h1>${name}</h1><p>${total ? total + " article" + (total > 1 ? "s" : "") : "Bientôt disponible"}</p></div>
+    return `<div class="vm-brandhead">${logo(name)}<h1>${name}</h1><p>${total ? total + " article" + (total > 1 ? "s" : "") : "Bientôt disponible"}</p></div>
       <p class="vm-brandnote">Marque indiquée par le vendeur : vérifiez l’article avant de payer.</p>`;
   }
   function brandShelves(list, card) {

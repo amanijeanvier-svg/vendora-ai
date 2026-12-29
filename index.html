@@ -870,6 +870,8 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
       <button type="button" class="auth-link entry-install" data-install hidden onclick="installApp()">📲 Installer l'application sur mon téléphone</button>
     </div>
 
+    <div class="vm-shot auth"><img src="photo-connexion.jpg" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>
+
     <div class="auth-card">
       <div class="auth-loading" id="authLoading">Chargement de votre espace…</div>
 
@@ -986,7 +988,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
           <div id="notifList"></div>
         </div>
       </div>
-      <button class="btn btn-light btn-small" onclick="navigate('settings')"><span class="emo">⚙</span><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Paramètres</button>
+      <button class="btn btn-light btn-small top-settings" onclick="navigate('settings')" aria-label="Paramètres"><span class="emo">⚙</span><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Paramètres</button>
     </div>
   </header>
 
@@ -1005,6 +1007,17 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
         <div class="cloud-banner info" id="cloudBanner" hidden></div>
         <div id="urgentActions"></div>
         <div id="backupReminder"></div>
+
+        <div class="panel dash-start">
+          <h2>Mettez votre boutique en vente</h2>
+          <p>Trois étapes pour recevoir votre première commande.</p>
+          <ol>
+            <li><button type="button" class="main-step" onclick="openProductModal()"><b>Ajoutez votre premier article</b><small>Une photo, un nom, un prix.</small></button></li>
+            <li><button type="button" onclick="navigate('store')"><b>Présentez votre boutique</b><small>Logo, ville, livraison et numéro WhatsApp.</small></button></li>
+            <li><button type="button" onclick="navigate('store')"><b>Partagez votre lien</b><small>Envoyez-le à vos clients sur WhatsApp.</small></button></li>
+          </ol>
+          <button type="button" class="dash-all" onclick="this.closest('.page').classList.toggle('show-all'); this.textContent = this.closest('.page').classList.contains('show-all') ? 'Masquer mes chiffres' : 'Voir mes chiffres'">Voir mes chiffres</button>
+        </div>
 
         <div class="stats-grid">
           <article class="stat-card">
@@ -1444,6 +1457,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
       <!-- MON ABONNEMENT -->
       <section class="page" id="page-subscription">
         <div class="page-heading"><div><h1>Mon abonnement</h1><p>Votre formule, votre essai gratuit et la commission VENDORA.</p></div></div>
+        <div class="vm-shot abo"><img src="photo-abonnement.jpg" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>
         <div class="panel" id="cloudCommissionPanel">
           <h2>Commission VENDORA</h2>
           <p class="helper-text" id="commissionBody">Chargement…</p>
@@ -2417,6 +2431,9 @@ function renderDashboard() {
   setText("statCustomers", Math.max(data.customers.length, cloudCount));
   setText("statStockValue", money(stockValue));
   setText("statLowStock", lowStockItems().length);
+  /* Boutique neuve : un guide à la place d'une page de zéros. */
+  document.getElementById("page-dashboard").classList.toggle("dash-new",
+    !data.products.length && !orders.length && !data.customers.length && !cloudCount);
 
   renderBackupReminder();
   renderSalesChart();
@@ -6480,12 +6497,24 @@ function bzImg(product, cls) {
 
 function bzGalleryHTML(p) {
   const photos = [p.image].concat(p.images || []).filter(Boolean);
-  if (photos.length < 2) return bzImg(p, "bz-detail-img");
+  if (!photos.length) return `<div class="fi-media">${bzImg(p, "bz-detail-img")}</div>`;
+  const n = photos.length;
+  /* Chaque photo est montrée en entier ; la même, floutée, remplit les bords. */
   return `<div class="bz-gallery">
-      <div class="bz-slides">${photos.map((src, i) => `<img class="bz-detail-img" src="${escapeHTML(src)}" alt="${escapeHTML(p.name)}, photo ${i + 1} sur ${photos.length}" ${i ? 'loading="lazy"' : ""}>`).join("")}</div>
-      <div class="bz-thumbs">${photos.map((src, i) => `<button type="button" data-thumb="${i}" class="${i ? "" : "active"}" aria-label="Voir la photo ${i + 1}"><img src="${escapeHTML(src)}" alt="" loading="lazy"></button>`).join("")}</div>
+      <div class="fi-media">
+        <div class="bz-slides">${photos.map((src, i) => `<div class="fi-slide"><img class="fi-bg" src="${escapeHTML(src)}" alt="" aria-hidden="true" loading="lazy"><img class="bz-detail-img" src="${escapeHTML(src)}" alt="${escapeHTML(p.name)}${n > 1 ? `, photo ${i + 1} sur ${n}` : ""}" ${i ? 'loading="lazy"' : ""}></div>`).join("")}</div>
+        ${n > 1 ? `<span class="fi-count">1 / ${n}</span>` : ""}
+      </div>
+      ${n > 1 ? `<div class="bz-thumbs">${photos.map((src, i) => `<button type="button" data-thumb="${i}" class="${i ? "" : "active"}" aria-label="Voir la photo ${i + 1}"><img src="${escapeHTML(src)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
     </div>`;
 }
+/* Fiche : dès que la photo est passée, les boutons du haut reposent sur une barre unie. */
+document.addEventListener("scroll", event => {
+  const sheet = event.target;
+  if (!sheet.classList || !sheet.classList.contains("fi")) return;
+  const media = sheet.querySelector(".fi-media");
+  sheet.querySelector(".fi-top").classList.toggle("solid", sheet.scrollTop > (media ? media.offsetHeight - 66 : 200));
+}, true);
 /* Galerie : toucher une miniature ou glisser la photo. Aucun nouveau rendu, la page ne bouge pas. */
 document.addEventListener("click", event => {
   const thumb = event.target.closest(".bz-thumbs [data-thumb]");
@@ -6497,7 +6526,10 @@ document.addEventListener("scroll", event => {
   const slides = event.target;
   if (!slides.classList || !slides.classList.contains("bz-slides")) return;
   const at = Math.round(slides.scrollLeft / Math.max(1, slides.clientWidth));
-  slides.parentNode.querySelectorAll("[data-thumb]").forEach(b => b.classList.toggle("active", Number(b.dataset.thumb) === at));
+  const gallery = slides.closest(".bz-gallery");
+  gallery.querySelectorAll("[data-thumb]").forEach(b => b.classList.toggle("active", Number(b.dataset.thumb) === at));
+  const count = gallery.querySelector(".fi-count");
+  if (count) count.textContent = (at + 1) + " / " + slides.children.length;
 }, true);
 
 function bzCategories() {
@@ -6521,13 +6553,18 @@ function bzStoreRatingHTML(storeId) {
   return `<span class="bz-rate"><b>★</b> ${avg} <em>(${count} avis)</em></span>`;
 }
 
+/* Le montant reste très lisible, « FCFA » plus petit. */
+function bzPriceHTML(value) { return money(value).replace(/\s?FCFA$/, " <small>FCFA</small>"); }
+
 function bzProductCard(p) {
   const store = bz.stores[p.storeId] || {};
   const stock = bzStock(p), out = stock <= 0;
   const tags = [];
+  const isNew = p.createdAt && Date.now() - p.createdAt < 7 * 864e5;
   if (out) tags.push('<span class="bz-tag dark">Épuisé</span>');
   else if (stock <= 3) tags.push('<span class="bz-tag warn">Stock limité</span>');
-  if (!out && p.createdAt && Date.now() - p.createdAt < 7 * 864e5) tags.push('<span class="bz-tag new">Nouveau</span>');
+  else if (isNew) tags.push('<span class="bz-tag new">Nouveau</span>');
+  const shots = [p.image].concat(p.images || []).filter(Boolean).length;
   const free = store.delivery_fee != null && Number(store.delivery_fee) === 0;
   const plus = out ? "" : p.variants.length
     ? `<button type="button" class="bz-plus" data-bz="open" data-id="${escapeHTML(p.id)}" aria-label="Choisir une option">+</button>`
@@ -6536,12 +6573,13 @@ function bzProductCard(p) {
     <article class="bz-card ${out ? "out" : ""}" data-bz="open" data-id="${escapeHTML(p.id)}" role="button" tabindex="0">
       ${p.image ? bzImg(p, "bz-card-img") : VendoraMarket.placeholder(p.category)}
       ${tags.length ? `<div class="bz-tags">${tags.join("")}</div>` : ""}
+      ${shots > 1 ? `<span class="fi-shots" aria-label="${shots} photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="14" height="13" rx="2.5"/><path d="M7 4h11a3 3 0 0 1 3 3v10"/></svg>${shots}</span>` : ""}
       <div class="bz-card-body">
-        <span class="vm-shop"><span class="bz-store-logo has-logo-slot">${storeLogoInner(store.name || "", store.logo_url)}</span><em>${escapeHTML(store.name || "")}${store.city ? " · " + escapeHTML(store.city) : ""}</em></span>
         <strong>${escapeHTML(p.name)}</strong>
+        <span class="vm-shop"><span class="bz-store-logo has-logo-slot">${storeLogoInner(store.name || "", store.logo_url)}</span><em>${escapeHTML(store.name || "")}${store.city ? " · " + escapeHTML(store.city) : ""}</em></span>
         ${bzRatingHTML(p.id)}
         ${free ? '<small class="bz-free">🚚 Livraison offerte</small>' : ""}
-        <span class="vm-buy"><span class="bz-price">${money(p.price)}</span>${plus}</span>
+        <span class="vm-buy"><span class="bz-price">${bzPriceHTML(p.price)}</span>${plus}</span>
       </div>
     </article>`;
 }
@@ -6650,7 +6688,7 @@ function bzHomeView() {
   if (marketMode) return bzMarketHome();
   const stores = Object.values(bz.stores).sort((a, b) => bzIsBiz(b.id) - bzIsBiz(a.id) || a.name.localeCompare(b.name, "fr"));
   if (bz.tab === "stores" && !bz.f.q.trim()) return `
-    <div class="vm-title"><h1>Les boutiques (${stores.length})</h1></div>
+    <div class="vm-cover"><img src="photo-banniere-boutiques.jpg" alt="" onerror="this.remove()"><h1>Les boutiques (${stores.length})</h1></div>
     <div class="bz-store-list vm-sec">${stores.map(s => bzStoreCard(s)).join("") || '<p class="bz-empty">Aucune boutique pour le moment.</p>'}</div>
     ${window.VendoraGrades ? window.VendoraGrades.topHTML(bz.grades, bz.f.bizOnly) : ""}`;
   const list = bzFilteredProducts(null);
@@ -6724,29 +6762,47 @@ function bzDetailHTML(p) {
   const selected = hasVariants ? p.variants.find(v => v.id === choice.variantId) : null;
   const max = hasVariants ? (selected ? selected.stock : 0) : p.stock;
   const similar = bz.products.filter(x => x.id !== p.id && x.category === p.category && bzStock(x) > 0).slice(0, 4);
+  const fee = store.delivery_fee == null ? null : Number(store.delivery_fee);
+  const delivery = fee == null ? "" : fee === 0 ? "Livraison offerte" : "Livraison : " + money(fee) + (store.free_delivery_above != null ? " (offerte dès " + money(store.free_delivery_above) + ")" : "");
+  const left = bzStock(p);
   return `
-    <div class="bz-sheet-inner">
-      <button type="button" class="bz-close" data-bz="close-detail" aria-label="Fermer">×</button>
+    <div class="bz-sheet-inner fi" data-pid="${escapeHTML(p.id)}" role="dialog" aria-modal="true" aria-label="${escapeHTML(p.name)}">
+      <div class="fi-top">
+        <button type="button" class="bz-close" data-bz="close-detail" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="fi-share" data-bz="share-product" data-v="${escapeHTML(p.id)}" aria-label="Partager"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.8l7.2-4.4M8.4 13.2l7.2 4.4"/></svg></button>
+      </div>
       ${bzGalleryHTML(p)}
-      <h2>${escapeHTML(p.name)}</h2>
-      <div class="bz-price big">${money(p.price)}</div>
-      <p class="bz-meta">Vendu par <a href="#m/boutique/${escapeHTML(store.slug)}" data-bz="store" data-v="${escapeHTML(store.slug)}">${escapeHTML(store.name)}</a>${store.city ? " · " + escapeHTML(store.city) : ""}</p>
-      ${p.description ? `<p class="bz-desc">${escapeHTML(p.description)}</p>` : ""}
-      ${hasVariants ? `
-        <div class="bz-variants">
-          ${p.variants.map(v => `<button type="button" class="bz-var ${choice.variantId === v.id ? "active" : ""}" ${v.stock <= 0 ? "disabled" : ""} data-bz="variant" data-v="${escapeHTML(v.id)}">${escapeHTML(v.label)}${v.stock <= 0 ? " (épuisé)" : ""}</button>`).join("")}
-        </div>` : ""}
-      <div class="bz-qty">
-        <button type="button" data-bz="qty-" aria-label="Moins">−</button><b>${choice.qty}</b><button type="button" data-bz="qty+" aria-label="Plus">+</button>
-        <small>${max > 0 ? "Disponible : " + max : (hasVariants && !selected ? "Choisissez une variante" : "Épuisé")}</small>
+      <div class="fi-body">
+        <div class="fi-price-row"><div class="bz-price big">${bzPriceHTML(p.price)}</div><span class="fi-stock ${left <= 0 ? "out" : left <= 3 ? "low" : ""}">${left <= 0 ? "Épuisé" : left <= 3 ? "Plus que " + left : "En stock"}</span></div>
+        <h2>${escapeHTML(p.name)}</h2>
+        ${bzRatingHTML(p.id)}
+        ${hasVariants ? `
+          <h3 class="fi-h">Choisissez</h3>
+          <div class="bz-variants">
+            ${p.variants.map(v => `<button type="button" class="bz-var ${choice.variantId === v.id ? "active" : ""}" ${v.stock <= 0 ? "disabled" : ""} data-bz="variant" data-v="${escapeHTML(v.id)}">${escapeHTML(v.label)}${v.stock <= 0 ? " (épuisé)" : ""}</button>`).join("")}
+          </div>` : ""}
+        <div class="bz-qty">
+          <span>Quantité</span>
+          <small>${max > 0 ? "Disponible : " + max : (hasVariants && !selected ? "Choisissez une variante" : "Épuisé")}</small>
+          <div><button type="button" data-bz="qty-" aria-label="Moins">−</button><b>${choice.qty}</b><button type="button" data-bz="qty+" aria-label="Plus">+</button></div>
+        </div>
+        <ul class="fi-facts">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/></svg>Paiement à la livraison</li>
+          ${delivery ? `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>${delivery}</li>` : ""}
+        </ul>
+        <a class="fi-shop" href="#m/boutique/${escapeHTML(store.slug)}" data-bz="store" data-v="${escapeHTML(store.slug)}">
+          <span class="bz-store-logo has-logo-slot">${storeLogoInner(store.name || "", store.logo_url)}</span>
+          <span class="fi-who"><small>Vendu par</small><b>${escapeHTML(store.name)}</b>${store.city ? `<small>${escapeHTML(store.city)}</small>` : ""}</span>
+          <em>Voir la boutique</em>
+        </a>
+        ${p.description ? `<h3 class="fi-h">Description</h3><p class="bz-desc">${escapeHTML(p.description)}</p>` : ""}
+        ${bzReviewsHTML(p.id)}
+        ${similar.length ? `<h3 class="fi-h">Produits similaires</h3><div class="bz-grid small">${similar.map(bzProductCard).join("")}</div>` : ""}
       </div>
-      <div class="bz-row">
-        <button type="button" class="bz-btn primary" data-bz="add" ${bzStock(p) <= 0 ? "disabled" : ""}>Ajouter au panier</button>
+      <div class="fi-bar">
         <button type="button" class="bz-btn" data-bz="contact" data-v="${escapeHTML(store.id)}" data-p="${escapeHTML(p.id)}">💬 Contacter</button>
-        <button type="button" class="bz-btn" data-bz="share-product" data-v="${escapeHTML(p.id)}">📤 Partager</button>
+        <button type="button" class="bz-btn primary" data-bz="add" ${left <= 0 ? "disabled" : ""}>Ajouter au panier</button>
       </div>
-      ${bzReviewsHTML(p.id)}
-      ${similar.length ? `<h3>Produits similaires</h3><div class="bz-grid small">${similar.map(bzProductCard).join("")}</div>` : ""}
     </div>`;
 }
 
@@ -6813,7 +6869,7 @@ function bzCartView() {
             <div class="bz-line-info">
               <strong>${escapeHTML(l.product.name)}</strong>
               ${l.variant ? `<small class="vp-variant">${escapeHTML(l.variant.label)}</small>` : ""}
-              <span class="vp-price">${money(l.product.price * l.qty)}</span>
+              <span class="vp-price">${bzPriceHTML(l.product.price * l.qty)}</span>
               ${l.qty > 1 ? `<small>${money(l.product.price)} l'unité</small>` : ""}
               <div class="bz-qty small">
                 <div class="vp-qty"><button type="button" data-bz="line-" ${attrs(l)} aria-label="Retirer un">−</button><b>${l.qty}</b><button type="button" data-bz="line+" ${attrs(l)} aria-label="Ajouter un">+</button></div>
@@ -6828,11 +6884,11 @@ function bzCartView() {
     <section class="bz-group vp-card vp-recap">
       <div class="bz-sum"><span>Articles</span><b>${money(goods)}</b></div>
       <div class="bz-sum"><span>Livraison</span><b>${grand - goods ? money(grand - goods) : "Offerte"}</b></div>
-      <div class="bz-total"><span>Total</span><b>${money(grand)}</b></div>
+      <div class="bz-total"><span>Total</span><b>${bzPriceHTML(grand)}</b></div>
     </section>
     ${groups.length > 1 ? '<p class="bz-meta">Votre panier contient plusieurs boutiques : une commande distincte sera créée pour chacune.</p>' : ""}
     <ul class="vp-trust"><li>Vous payez à la réception</li><li>Pas besoin de créer un compte</li><li>Annulation possible tant que la commande est « reçue »</li></ul>
-    <div class="vp-bar"><div><small>Total</small><b>${money(grand)}</b></div><button type="button" class="bz-btn primary" data-bz="checkout">Commander</button></div>`;
+    <div class="vp-bar"><div><small>Total</small><b>${bzPriceHTML(grand)}</b></div><button type="button" class="bz-btn primary" data-bz="checkout">Commander</button></div>`;
 }
 
 // Paiements électroniques : désactivés tant qu'aucun prestataire gratuit/autorisé n'est branché. Aucun paiement n'est simulé.
@@ -6935,7 +6991,7 @@ function bzCheckoutView() {
         <p class="vp-warn">Ne payez qu'après avoir reçu et vérifié votre colis.</p>
       </section>
       <p class="bz-meta">En confirmant, vous acceptez les <a href="#m/legal/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#m/legal/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>. Vos coordonnées sont transmises uniquement aux vendeurs concernés.</p>
-      <div class="vp-bar"><div class="bz-total"><span>Total</span><b>${money(grand)}</b></div><button type="submit" class="bz-btn primary" id="bzConfirmBtn" ${methods.length && !bz.checkoutBusy ? "" : "disabled"}>${bz.checkoutBusy ? "Envoi en cours…" : "Confirmer ma commande"}</button></div>
+      <div class="vp-bar"><div class="bz-total"><span>Total</span><b>${bzPriceHTML(grand)}</b></div><button type="submit" class="bz-btn primary" id="bzConfirmBtn" ${methods.length && !bz.checkoutBusy ? "" : "disabled"}>${bz.checkoutBusy ? "Envoi en cours…" : "Confirmer ma commande"}</button></div>
     </form>`;
 }
 
@@ -6944,6 +7000,7 @@ function bzDoneView(result) {
   return `
     <section class="bz-done">
       ${bzStepper(3)}
+      <div class="vm-shot merci"><img src="photo-merci.jpg" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>
       <div class="bz-check-big">✓</div>
       <h1>Commande confirmée !</h1>
       <p>Merci ! Conservez vos numéros de commande pour suivre la livraison.</p>
@@ -7128,7 +7185,17 @@ function bzRender() {
   const sheet = document.getElementById("bzSheet");
   if (bz.detail) {
     const p = bz.products.find(x => x.id === bz.detail);
-    if (p) { sheet.innerHTML = bzDetailHTML(p); sheet.hidden = false; bzLoadReviews(p.id); } else { bz.detail = null; sheet.hidden = true; }
+    if (p) {
+      /* Changer la quantité ne doit pas renvoyer en haut ni à la première photo. */
+      const was = sheet.firstElementChild, same = !sheet.hidden && was && was.dataset.pid === String(p.id);
+      const top = same ? was.scrollTop : 0, left = same ? (was.querySelector(".bz-slides")?.scrollLeft || 0) : 0;
+      sheet.innerHTML = bzDetailHTML(p); sheet.hidden = false; bzLoadReviews(p.id);
+      if (same) {
+        sheet.firstElementChild.scrollTop = top;
+        const slides = sheet.querySelector(".bz-slides");
+        if (slides && left) slides.scrollLeft = left;
+      }
+    } else { bz.detail = null; sheet.hidden = true; }
   } else {
     sheet.hidden = true;
   }
@@ -7252,8 +7319,19 @@ function bzOpenDetail(productId) {
   bz.detail = productId;
   bz.detailChoice = { variantId: product.variants.length === 1 && product.variants[0].stock > 0 ? product.variants[0].id : "", qty: 1 };
   bzRecordView(productId);
+  /* Le bouton « retour » du téléphone ferme la fiche au lieu de quitter le marché. */
+  if (!history.state || !history.state.vfiche) history.pushState({ vfiche: 1 }, "");
   bzRender();
 }
+function bzCloseDetail() {
+  bz.detail = null;
+  bzRender();
+  if (history.state && history.state.vfiche) history.back();
+}
+window.addEventListener("popstate", () => {
+  if (bz.detail && !(history.state && history.state.vfiche)) { bz.detail = null; bzRender(); }
+});
+document.addEventListener("keydown", event => { if (event.key === "Escape" && bz.detail) bzCloseDetail(); });
 
 function bzLineChange(productId, variantId, delta) {
   const item = bz.cart.find(i => i.productId === productId && (i.variantId || "") === (variantId || ""));
@@ -7281,7 +7359,7 @@ function bzOnClick(event) {
   if (act === "brand") { bz.f.brand = v; bz.f.group = ""; bz.f.cat = ""; bz.showAll = true; bz.tab = "products"; bzRender(); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; return; }
 
   if (act === "open") bzOpenDetail(el.dataset.id);
-  else if (act === "close-detail") { bz.detail = null; bzRender(); }
+  else if (act === "close-detail") bzCloseDetail();
   else if (act === "group") { bz.f.group = v; bz.f.cat = ""; bz.showAll = true; bz.tab = "products"; bzRender(); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; }
   else if (act === "rayons") { bz.detail = null; bz.showAll = false; bz.f.cat = ""; bz.f.group = ""; bz.f.q = ""; bz.tab = "products"; bzGo("#m"); bzRender(); document.getElementById("vmRayons")?.scrollIntoView({ block: "center" }); }
   else if (act === "home") { bz.detail = null; bz.f.group = ""; bz.showAll = false; bz.f.cat = ""; bz.tab = "products"; bzGo("#m"); bzRender(); }
@@ -7303,7 +7381,11 @@ function bzOnClick(event) {
     else { bz.tab = v === "stores" ? "stores" : "products"; bz.showAll = false; bz.f.cat = ""; bz.f.group = ""; bz.f.q = ""; const box = document.getElementById("bzSearch"); if (box) box.value = ""; bzGo("#m"); bzRender(); window.scrollTo(0, 0); document.getElementById("buyerApp").scrollTop = 0; }
   }
   else if (act === "sell") { event.preventDefault(); closeMarketplacePublic(); }
-  else if (act === "store") { bz.detail = null; bzGo("#m/boutique/" + encodeURIComponent(v)); }
+  else if (act === "store") {
+    const hash = "#m/boutique/" + encodeURIComponent(v), fiche = bz.detail && history.state && history.state.vfiche;
+    bz.detail = null;
+    if (fiche) { location.replace(hash); bzRender(); window.scrollTo(0, 0); } else bzGo(hash);
+  }
   else if (act === "contact") bzContact(v, el.dataset.p || "");
   else if (act === "send-review") bzSendReview(el);
   else if (act === "share-product") bzShareProduct(v);
@@ -7314,8 +7396,7 @@ function bzOnClick(event) {
   else if (act === "add") {
     if (bzAddToCart(bz.detail, bz.detailChoice.variantId, bz.detailChoice.qty)) {
       bzToast("Ajouté au panier.");
-      bz.detail = null;
-      bzRender();
+      bzCloseDetail();
     }
   }
   else if (act === "quick-add") { event.stopPropagation(); if (bzAddToCart(el.dataset.id, null, 1)) { bzToast("Ajouté au panier."); bzUpdateCartBadge(); } }

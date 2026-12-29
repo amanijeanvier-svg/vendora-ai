@@ -20,7 +20,7 @@
       panel = el("div", "panel"); panel.id = "aboPanel";
       const anchor = document.getElementById("cloudCommissionPanel");
       if (!anchor) return null;
-      anchor.after(panel);
+      anchor.before(panel); /* les formules d'abord, la commission ensuite */
     }
     return { banner, panel };
   }
@@ -65,7 +65,7 @@
   function render(nodes, store, sub, plans, info, links) {
     const { banner, panel } = nodes;
     const ok = sub.status === "trialing" || sub.status === "active";
-    banner.replaceChildren();
+    banner.replaceChildren(); banner.style.borderLeft = "";
     if (!sub.has_subscription) banner.style.display = "none";
     else {
       banner.style.display = "";
@@ -73,25 +73,32 @@
         : sub.status === "active" ? `Formule ${sub.plan_name} active jusqu'au ${fdate(sub.ends_at)} (${sub.days_left} jour(s)).`
         : "Votre essai ou votre formule est terminé(e). Vos produits et vos données sont conservés.";
       const p = el("p", null, label); p.style.margin = "0"; p.style.fontWeight = "600";
-      banner.style.borderLeft = "4px solid " + (ok ? (sub.days_left <= 3 ? "#e67e22" : "#27ae60") : "#c0392b");
-      banner.append(p);
+      banner.className = "panel abo-banner " + (ok ? (sub.days_left <= 3 ? "soon" : "ok") : "ended");
+      const see = el("button", "abo-see", "Voir les formules"); see.type = "button"; see.addEventListener("click", () => global.navigate?.("subscription"));
+      banner.append(p, see);
     }
     panel.replaceChildren(el("h2", null, "Mon abonnement"));
     if (sub.has_subscription) {
       const use = sub.max_products == null ? `${sub.product_count} produit(s)` : `${sub.product_count} / ${sub.max_products} produits`;
       panel.append(el("p", "helper-text", `${sub.is_trial ? "Essai gratuit" : "Formule " + sub.plan_name} · ${use}` + (sub.pending_requests ? ` · ${sub.pending_requests} paiement(s) en cours de vérification` : "")));
+      if (sub.max_products) {
+        const bar = el("div", "abo-use"), fill = el("i"); fill.style.width = Math.min(100, Math.round(sub.product_count / sub.max_products * 100)) + "%";
+        bar.append(fill); panel.append(bar);
+      }
     } else panel.append(el("p", "helper-text", "Aucune formule en cours."));
 
     if (!plans.length) { panel.append(el("p", "helper-text", "Les formules payantes seront bientôt disponibles. Votre essai gratuit continue normalement.")); return; }
     const openReq = (links || []).find(x => ["requested", "link_sent", "paid_declared"].includes(x.status));
     if (openReq) panel.append(linkBlock(openReq));
-    const list = el("div"); list.style.cssText = "display:grid;gap:8px;margin:10px 0";
+    const list = el("div", "abo-plans");
     plans.forEach(p => {
-      const row = el("div"); row.style.cssText = "display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid rgba(128,128,128,.3);border-radius:10px";
+      const row = el("div", "abo-plan" + (!sub.is_trial && sub.plan_name === p.name ? " current" : ""));
       const lim = p.limits && p.limits.max_products != null ? `${p.limits.max_products} produits max` : "Produits illimités";
-      const left = el("div"); left.append(el("strong", null, p.name), el("div", "helper-text", `${fmt(p.price_xof)} / ${p.duration_days || 30} jours · ${lim}`));
+      const left = el("div", "abo-info"), price = el("div", "abo-price");
+      price.append(el("b", null, fmt(p.price_xof)), el("span", null, ` / ${p.duration_days || 30} jours`));
+      left.append(el("strong", null, p.name), price, el("div", "abo-limit", lim));
       const b = el("button", "btn btn-primary", "Choisir"); b.type = "button"; b.addEventListener("click", () => form(panel, store, p, info));
-      const acts = el("div"); acts.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+      const acts = el("div", "abo-acts");
       if (payBase()) { const o = el("button", "btn btn-primary", "Payer en ligne"); o.type = "button"; o.addEventListener("click", () => payOnline(panel, store, p, o)); acts.append(o); b.className = "btn"; b.textContent = "Payer par Mobile Money (manuel)"; }
       if (links && !payBase()) {
         const lb = el("button", "btn btn-primary", "Demander mon lien de paiement"); lb.type = "button"; lb.disabled = !!openReq;
