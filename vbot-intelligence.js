@@ -368,12 +368,129 @@
     show("Votre point du jour :\n• " + plural(f.received, "commande") + " reçue(s) aujourd'hui\n• " + plural(f.waiting.length, "commande") + " à confirmer\n• " + plural(f.due.length, "paiement") + " à encaisser\n• " + plural(f.low.length, "article") + " en stock bas\n• Vendu aujourd'hui : " + fcfa(f.total(f.day)) + note,
       f.waiting.length ? orders : f.low.length ? [button("Ouvrir Mes produits", "products")] : orders);
   }
+  /* ---------- Niveau 4 : V-BOT agit, seulement après votre confirmation ---------- */
+  const plain = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, " ").replace(/[^a-z0-9= ]+/g, " ").replace(/\s+/g, " ").trim();
+  const LINK = "(?:de la |de l |des |du |de |d |la |le |les |l )?";
+  const toNumber = text => Number(String(text).replace(/\D/g, ""));
+  function parseAction(message) {
+    /* Les milliers s'écrivent « 25 000 », « 25.000 » ou « 25000 ». */
+    const q = plain(String(message).replace(/(\d)[.\u00a0\u202f ](?=\d{3}\b)/g, "$1"));
+    let m;
+    if (/^(comment|pourquoi|quel|quelle|combien)\b/.test(q)) return null;
+    if ((m = q.match(new RegExp("\\bprix " + LINK + "(.+?) (?:a|=) (\\d+)(?: (?:f|fr|fcfa|francs?))?$")))) return { kind: "price", name: m[1], value: toNumber(m[2]) };
+    if ((m = q.match(new RegExp("^(?:ajoute|ajouter|rajoute|rajouter) (\\d+) (?:au |en |dans le )?stock " + LINK + "(.+)$")))) return { kind: "stock_add", name: m[2], value: toNumber(m[1]) };
+    if ((m = q.match(new RegExp("^(?:ajoute|ajouter|rajoute|rajouter) (\\d+) " + LINK + "(.+?) (?:au|en|dans le) stock$")))) return { kind: "stock_add", name: m[2], value: toNumber(m[1]) };
+    if ((m = q.match(new RegExp("\\bstock " + LINK + "(.+?) (?:a|=) (\\d+)$")))) return { kind: "stock_set", name: m[1], value: toNumber(m[2]) };
+    if (/\b(changer?|modifier?|baisser?|augmenter?) (le |un |mon )?prix\b/.test(q) && !/\d/.test(q)) return { kind: "help_price" };
+    if (/\b(changer?|modifier?|ajouter?|mettre a jour) (le |du |mon )?stock\b/.test(q)) return { kind: "help_stock" };
+    if (/\b(relance|relancer|prevenir)\b|\b(message|ecrire|ecris)\b.*\bclient/.test(q)) return { kind: "messages" };
+    if ((m = q.match(new RegExp("\\b(?:annonce|texte de vente|message de vente) (?:pour |sur )" + LINK + "(.+)$")))) return { kind: "promo", name: m[1] };
+    if (/^(fais |ecris |creer? )?(moi )?(une )?annonce$/.test(q)) return { kind: "promo", name: "" };
+    return null;
+  }
+  const myProducts = () => (shopData().local.products || []);
+  function matchProducts(name) {
+    const wanted = plain(name), all = myProducts();
+    if (!wanted) return all;
+    const exact = all.filter(p => plain(p.name) === wanted);
+    if (exact.length) return exact;
+    const inside = all.filter(p => plain(p.name).includes(wanted) || wanted.includes(plain(p.name)));
+    if (inside.length) return inside;
+    const words = wanted.split(" ").filter(w => w.length > 2);
+    return words.length ? all.filter(p => words.every(w => plain(p.name).includes(w.replace(/s$/, "")))) : [];
+  }
+  function chooseProduct(name, question, run) {
+    const found = matchProducts(name);
+    if (found.length === 1 && name) return run(found[0]);
+    if (!myProducts().length) return show("Vous n'avez pas encore d'article.", [{ label: "Ajouter un produit", primary: true, run: () => runSellerAction("add_product") }]);
+    const list = (found.length ? found : myProducts()).slice(0, 5);
+    show(found.length || !name ? question : "Je ne trouve pas « " + name + " ». " + question, list.map(p => ({ label: p.name, run: () => run(p) })), "thinking");
+  }
+  async function writeProduct(id, change) {
+    if (typeof sb === "undefined" || !sb || typeof cloudStore === "undefined" || !cloudStore) throw new Error("Connexion requise");
+    const { data: rows, error } = await sb.from("products").update({ ...change, updated_at: new Date().toISOString() }).eq("id", id).eq("store_id", cloudStore.id).select("id");
+    if (error) throw error;
+    if (!rows || rows.length !== 1) throw new Error("Article non modifié");
+    await cloudRefreshProducts();
+  }
+  function propose(product, field, next, undoing) {
+    const price = field === "price";
+    const current = Number(price ? product.price : product.stock);
+    const show2 = v => price ? fcfa(v) : String(v);
+    const open = { label: "Ouvrir la fiche", run: () => { navigateSeller("products"); window.openProductModal?.(product.id); } };
+    if (!price && (product.variants || []).length) return show("« " + product.name + " » a des tailles ou des couleurs : le stock se règle pour chacune dans la fiche.", [open]);
+    if (!Number.isInteger(next) || next < 0 || next > 1e9 || (price && next < 1)) return show("Ce nombre ne convient pas. Écrivez par exemple : prix de " + product.name + " à 15000.");
+    if (next === current) return show("« " + product.name + " » est déjà à " + show2(current) + ".");
+    const warn = price && current > 0 && (next < current / 2 || next > current * 2) ? "\n\nAttention : c'est un gros changement. Vérifiez le nombre de zéros." : "";
+    show((undoing ? "Revenir en arrière ?\n" : "Je change ?\n") + product.name + "\n" + (price ? "Prix : " : "Stock : ") + show2(current) + " → " + show2(next) + warn, [
+      { label: "Oui, changer", primary: true, run: async () => {
+        show("J'enregistre…", [], "thinking");
+        try {
+          await writeProduct(product.id, price ? { price: next } : { stock: next });
+          const fresh = myProducts().find(p => p.id === product.id) || { ...product, [field]: next };
+          show("C'est fait. " + fresh.name + " : " + (price ? "prix " : "stock ") + show2(next) + ".", undoing ? [] : [{ label: "Annuler ce changement", run: () => propose(fresh, field, current, true) }], "proud");
+        } catch (error) {
+          console.error("V-BOT : modification impossible", error);
+          show("Je n'ai pas pu enregistrer : rien n'a été changé. Vérifiez la connexion, puis réessayez.", [open]);
+        }
+      } },
+      { label: "Non, ne rien changer", run: () => show("D'accord, je n'ai rien changé.") }
+    ], "thinking");
+  }
+  function clientsToContact() {
+    const { online, local } = shopData();
+    const shop = (local.store && local.store.name) || (typeof cloudStore !== "undefined" && cloudStore && cloudStore.name) || "la boutique";
+    const hello = name => "Bonjour " + (name || "").trim() + ", ici " + shop + ". ";
+    const list = [];
+    (online || []).forEach(o => {
+      if (["pending", "on_hold"].includes(o.status)) list.push({ who: o.customer_name, phone: o.customer_phone, why: "à confirmer", text: hello(o.customer_name) + "Nous avons bien reçu votre commande " + (o.order_number || "") + " (" + fcfa(o.total_amount) + "). Pouvez-vous la confirmer ?" });
+      else if (o.status === "delivered" && !["paid", "refunded"].includes(o.payment_status)) list.push({ who: o.customer_name, phone: o.customer_phone, why: "à encaisser", text: hello(o.customer_name) + "Votre commande " + (o.order_number || "") + " a été livrée. Il reste le paiement de " + fcfa(o.total_amount) + " à régler. Merci !" });
+    });
+    (local.orders || []).forEach(o => {
+      const rest = Number(o.total || 0) - Number(o.amountPaid || 0);
+      if (o.status === "cancelled" || (o.status !== "pending" && rest <= 0)) return;
+      const client = (local.customers || []).find(c => c.id === o.customerId || plain(c.name) === plain(o.customer));
+      list.push({ who: o.customer, phone: client && client.phone, why: o.status === "pending" ? "à confirmer" : "à encaisser",
+        text: hello(o.customer) + (o.status === "pending" ? "Pouvez-vous confirmer votre commande de " + (o.productName || "votre article") + " (" + fcfa(o.total) + ") ?" : "Il reste " + fcfa(rest) + " à régler pour " + (o.productName || "votre commande") + ". Merci !") });
+    });
+    return list;
+  }
+  function clientMessages() {
+    const list = clientsToContact();
+    if (!list.length) return show("Aucun client à relancer : rien à confirmer ni à encaisser.", [], "proud");
+    show("Qui voulez-vous contacter ? Vous relirez le message avant de l'envoyer.", list.slice(0, 5).map(c => ({ label: (c.who || "Client") + " (" + c.why + ")", run: () =>
+      show("Message pour " + (c.who || "ce client") + " :\n\n" + c.text, [
+        { label: "Ouvrir dans WhatsApp", primary: true, run: () => openWhatsApp(normalizePhone(c.phone), c.text) },
+        { label: "Choisir un autre client", run: clientMessages }
+      ]) })), "thinking");
+  }
+  function promo(product) {
+    const link = document.getElementById("publicStoreLink")?.value || "";
+    const text = "🛍️ " + product.name + "\n💰 " + fcfa(product.price) + (product.description ? "\n" + product.description : "") + "\nPaiement à la livraison." + (link ? "\nCommandez ici : " + link : "\nÉcrivez-moi pour commander.");
+    show("Votre annonce :\n\n" + text, [
+      { label: "Envoyer sur WhatsApp", primary: true, run: () => openWhatsApp("", text) },
+      { label: "Copier le texte", run: () => navigator.clipboard?.writeText(text).then(() => show("Texte copié. Collez-le où vous voulez."), () => show("La copie n'a pas marché. Appuyez longuement sur le texte pour le copier.")) }
+    ]);
+  }
+  function act(order) {
+    if (order.kind === "messages") return clientMessages();
+    if (order.kind === "promo") return chooseProduct(order.name, "Pour quel article ?", promo);
+    if (order.kind === "help_price" || order.kind === "help_stock") {
+      const example = myProducts()[0]?.name || "Chaussure";
+      return show(order.kind === "help_price" ? "Écrivez le nom et le nouveau prix. Exemple :\nprix de " + example + " à 15000" : "Écrivez le nom et le nombre. Exemples :\najoute 10 au stock de " + example + "\nstock de " + example + " à 5", []);
+    }
+    return chooseProduct(order.name, "De quel article parlez-vous ?", product =>
+      propose(product, order.kind === "price" ? "price" : "stock", order.kind === "stock_add" ? Number(product.stock || 0) + order.value : order.value));
+  }
+
   function ask(message) {
     const c = context();
     if (c.blocked) {
       if (c.role === "visitor") return show("Choisis d'abord ton espace acheteur ou vendeur. Je pourrai ensuite te conduire vers les bonnes fonctionnalités.", homeActions("visitor"));
       return waitForSync();
     }
+    const order = c.role === "seller" ? parseAction(message) : null;
+    if (order) { if (waitForSync()) return; return act(order); }
     const found = Core.understand(message, c.role);
     if (found.intent === "talk") return show(found.text, homeActions(c.role));
     if (c.role === "buyer") {
@@ -401,6 +518,9 @@
     if (r === "seller") return [
       { label: "Mon point du jour", run: () => tell("summary") },
       { label: "Faire le point sur ma boutique", primary: true, run: inspectStore },
+      { label: "Relancer un client", run: () => act({ kind: "messages" }) },
+      { label: "Faire une annonce", run: () => act({ kind: "promo", name: "" }) },
+      { label: "Changer un prix", run: () => act({ kind: "help_price" }) },
       { label: "Ajouter un produit", run: () => runSellerAction("add_product") },
       { label: "Voir mes produits", run: () => runSellerAction("products") },
       { label: "Voir mes commandes", run: () => runSellerAction("orders") },

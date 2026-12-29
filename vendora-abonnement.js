@@ -78,6 +78,11 @@
       banner.append(p, see);
     }
     panel.replaceChildren(el("h2", null, "Mon abonnement"));
+    if (sub.has_subscription && ok && sub.days_left != null) {
+      const hero = el("div", "abo-hero" + (sub.days_left <= 3 ? " soon" : ""));
+      hero.append(el("b", null, String(sub.days_left)), el("span", null, (sub.days_left > 1 ? "jours restants" : "jour restant") + " · jusqu'au " + fdate(sub.ends_at)));
+      panel.append(hero);
+    }
     if (sub.has_subscription) {
       const use = sub.max_products == null ? `${sub.product_count} produit(s)` : `${sub.product_count} / ${sub.max_products} produits`;
       panel.append(el("p", "helper-text", `${sub.is_trial ? "Essai gratuit" : "Formule " + sub.plan_name} · ${use}` + (sub.pending_requests ? ` · ${sub.pending_requests} paiement(s) en cours de vérification` : "")));
@@ -108,6 +113,24 @@
       acts.append(b); row.append(left, acts); list.append(row);
     });
     panel.append(list);
+    if (links && !payBase()) panel.append(help("Comment activer une formule ?", [
+      "Touchez « Demander mon lien de paiement » sur la formule choisie.",
+      "Votre lien Wave s'affiche sur cette page.",
+      "Payez, puis touchez « J'ai payé ».",
+      "VENDORA vérifie votre paiement."
+    ]));
+    if (sub.enforce_limits) panel.append(help("Que se passe-t-il à la fin ?", [
+      "Vos produits et vos données sont conservés.",
+      "7 jours après la fin, vos produits sont masqués aux acheteurs.",
+      "Ils réapparaissent dès que votre formule est activée."
+    ]));
+  }
+
+  function help(title, lines) {
+    const box = el("details", "abo-help"), list = el("ol");
+    lines.forEach(line => list.append(el("li", null, line)));
+    box.append(el("summary", null, title), list);
+    return box;
   }
 
   // Paiement par lien : le vendeur demande, VENDORA envoie un lien Wave, le vendeur paie puis touche « J'ai payé ».

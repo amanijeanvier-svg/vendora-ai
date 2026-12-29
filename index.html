@@ -996,99 +996,95 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 
       <!-- TABLEAU DE BORD -->
       <section class="page active" id="page-dashboard">
-        <div class="page-heading">
+        <div class="page-heading dash-hello">
           <div>
-            <h1>Tableau de bord</h1>
-            <p>Voici un aperçu de l'activité de votre boutique.</p>
+            <h1 id="dashHello">Bonjour</h1>
+            <p id="dashDate">Voici votre boutique.</p>
           </div>
-          <button class="btn btn-primary" onclick="openProductModal()">+ Ajouter un produit</button>
+          <button class="btn btn-primary" onclick="openProductModal()" aria-label="Ajouter un produit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Produit</span></button>
         </div>
 
         <div class="cloud-banner info" id="cloudBanner" hidden></div>
+        <div class="panel dash-start">
+          <div><b>Commencez par votre premier article</b><small>Une photo, un nom, un prix : vos chiffres se rempliront ensuite.</small></div>
+          <button type="button" class="btn btn-primary" onclick="openProductModal()">Ajouter</button>
+        </div>
+
+        <div class="panel dash-hero">
+          <div class="dh-tabs" role="group" aria-label="Période">
+            <button type="button" data-period="1" onclick="setDashPeriod(1)">Aujourd'hui</button>
+            <button type="button" data-period="7" onclick="setDashPeriod(7)" class="active">7 jours</button>
+            <button type="button" data-period="30" onclick="setDashPeriod(30)">30 jours</button>
+          </div>
+          <small class="dh-label">Ventes</small>
+          <strong class="dh-amount" id="dashAmount">0 FCFA</strong>
+          <div class="dh-sub"><span id="dashCount">Aucune commande terminée</span><span id="dashDelta" class="dh-delta" hidden></span></div>
+          <div id="salesChart"></div>
+        </div>
+
+
+        <div class="dash-actions">
+          <button type="button" onclick="openProductModal()"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>Produit</button>
+          <button type="button" onclick="openOrderModal()"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></i>Commande</button>
+          <button type="button" onclick="navigate('orders')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.5M4.5 12h.5M4.5 18h.5"/></svg></i>Commandes</button>
+          <button type="button" onclick="navigate('studio')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l7 4V6l-7 4zM18 9.5a3.5 3.5 0 0 1 0 5M8 14l1 6h3"/></svg></i>Publicité</button>
+          <button type="button" onclick="navigate('store')"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5h4v5"/></svg></i>Boutique</button>
+          <button type="button" onclick="exportData()"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg></i>Sauvegarde</button>
+        </div>
+
         <div id="urgentActions"></div>
         <div id="backupReminder"></div>
 
-        <div class="panel dash-start">
-          <h2>Mettez votre boutique en vente</h2>
-          <p>Trois étapes pour recevoir votre première commande.</p>
-          <ol>
-            <li><button type="button" class="main-step" onclick="openProductModal()"><b>Ajoutez votre premier article</b><small>Une photo, un nom, un prix.</small></button></li>
-            <li><button type="button" onclick="navigate('store')"><b>Présentez votre boutique</b><small>Logo, ville, livraison et numéro WhatsApp.</small></button></li>
-            <li><button type="button" onclick="navigate('store')"><b>Partagez votre lien</b><small>Envoyez-le à vos clients sur WhatsApp.</small></button></li>
-          </ol>
-          <button type="button" class="dash-all" onclick="this.closest('.page').classList.toggle('show-all'); this.textContent = this.closest('.page').classList.contains('show-all') ? 'Masquer mes chiffres' : 'Voir mes chiffres'">Voir mes chiffres</button>
-        </div>
-
+        <h2 class="dash-title">Mes chiffres <span>depuis le début</span></h2>
         <div class="stats-grid">
-          <article class="stat-card">
+          <article class="stat-card k-money">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/></svg></i>
             <span>Chiffre d'affaires</span>
             <strong id="statRevenue">0 FCFA</strong>
             <small>Commandes terminées</small>
           </article>
-          <article class="stat-card">
+          <article class="stat-card k-up">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5.5-5.5 3.5 3.5L20 8M15 8h5v5"/></svg></i>
             <span>Bénéfice estimé</span>
             <strong id="statProfit">0 FCFA</strong>
-            <small>Produits avec prix d'achat renseigné</small>
+            <small>Si prix d'achat saisi</small>
           </article>
-          <article class="stat-card">
+          <article class="stat-card k-clock">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></i>
             <span>À encaisser</span>
             <strong id="statReceivable">0 FCFA</strong>
             <small>Commandes non soldées</small>
           </article>
-          <article class="stat-card">
+          <article class="stat-card k-bag">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 10V7a3 3 0 0 1 6 0v3"/></svg></i>
             <span>Commandes</span>
             <strong id="statOrders">0</strong>
             <small>Total des commandes</small>
           </article>
-          <article class="stat-card">
+          <article class="stat-card k-box">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i>
             <span>Produits</span>
             <strong id="statProducts">0</strong>
             <small>Dans votre catalogue</small>
           </article>
-          <article class="stat-card">
+          <article class="stat-card k-users">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6.2a3 3 0 0 1 0 5.6M17 14.3a5 5 0 0 1 3.5 4.7"/></svg></i>
             <span>Clients</span>
             <strong id="statCustomers">0</strong>
             <small>Clients enregistrés</small>
           </article>
-          <article class="stat-card">
+          <article class="stat-card k-stock">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M8 20v-6h8v6M8 17h8"/></svg></i>
             <span>Valeur du stock</span>
             <strong id="statStockValue">0 FCFA</strong>
             <small>Au prix de vente</small>
           </article>
-          <article class="stat-card">
+          <article class="stat-card k-alert">
+            <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg></i>
             <span>Stock bas</span>
             <strong id="statLowStock">0</strong>
             <small>Articles à réapprovisionner</small>
           </article>
-        </div>
-
-        <div class="dashboard-grid">
-          <div class="panel">
-            <div class="panel-heading">
-              <h2>Activité commerciale</h2>
-              <span>7 derniers jours</span>
-            </div>
-            <div id="salesChart" class="chart-placeholder">
-              <div class="chart-empty">
-                <span>📊</span>
-                <p>Les statistiques de vos ventes apparaîtront ici.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-heading">
-              <h2>Actions rapides</h2>
-            </div>
-            <div class="quick-actions">
-              <button onclick="openProductModal()">＋ Ajouter un produit</button>
-              <button onclick="openOrderModal()">🧾 Nouvelle commande</button>
-              <button onclick="navigate('orders')">📦 Voir les commandes</button>
-              <button onclick="navigate('studio')">✍️ Créer une publicité</button>
-              <button onclick="navigate('store')"><span class="emo">🏪</span><svg class="ico" aria-hidden="true"><use href="#i-shop"/></svg> Ma boutique</button>
-              <button onclick="exportData()">💾 Sauvegarder</button>
-            </div>
-          </div>
         </div>
 
         <div class="two-panels">
@@ -1113,7 +1109,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
             <h2>Commandes récentes</h2>
             <button class="btn btn-light" onclick="navigate('orders')">Tout voir</button>
           </div>
-          <div id="recentOrders" class="table-container">
+          <div id="recentOrders">
             <p class="empty-state">Aucune commande enregistrée pour le moment.</p>
           </div>
         </div>
@@ -1500,7 +1496,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
       <section class="page" id="page-account">
         <div class="page-heading"><div><h1>Mon compte</h1><p>Vos informations de connexion et l'état de la synchronisation.</p></div></div>
         <div class="panel settings-panel">
-          <h2>Mon compte</h2>
+          <div class="acc-head"><span id="accountAvatar" aria-hidden="true">V</span><h2>Mon compte</h2></div>
           <div class="form-group">
             <label for="accountEmail">Adresse e-mail</label>
             <input id="accountEmail" type="text" readonly>
@@ -1554,12 +1550,20 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
         <div class="page-heading">
           <div>
             <h1>Paramètres</h1>
-            <p>Configurez les informations de votre espace VENDORA.</p>
+            <p>Tout votre espace au même endroit.</p>
           </div>
         </div>
 
-        <div class="panel settings-panel">
-          <h2>Profil vendeur</h2>
+        <nav class="set-list" aria-label="Mon espace">
+          <button type="button" class="set-row" onclick="navigate('account')"><i>👤</i><span><b>Mon compte</b><small>E-mail, synchronisation, apparence</small></span></button>
+          <button type="button" class="set-row" onclick="navigate('store')"><i>🏪</i><span><b>Ma boutique</b><small>Nom, logo, livraison, paiements acceptés</small></span></button>
+          <button type="button" class="set-row" onclick="navigate('subscription')"><i>⭐</i><span><b>Mon abonnement</b><small>Formule, limites, paiement</small></span></button>
+        </nav>
+
+        <div class="set-list">
+        <details class="set-item">
+          <summary class="set-row"><i>⚙️</i><span><b>Préférences</b><small>Votre nom, devise, alerte de stock</small></span></summary>
+          <div class="set-body">
           <div class="form-group">
             <label for="sellerName">Votre nom</label>
             <input id="sellerName" type="text" placeholder="Nom du vendeur">
@@ -1576,17 +1580,21 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
             <small class="helper-text">Un article est signalé quand son stock est inférieur ou égal à ce nombre.</small>
           </div>
           <button class="btn btn-primary" onclick="saveSettings()">Enregistrer les paramètres</button>
-        </div>
+          </div>
+        </details>
 
-        <div class="panel settings-panel" id="diagPanel" style="display:none">
-          <h2>Vérifier la configuration</h2>
+        <details class="set-item" id="diagPanel" style="display:none">
+          <summary class="set-row"><i>🔍</i><span><b>Vérifier la configuration</b><small>Contrôle sans rien modifier</small></span></summary>
+          <div class="set-body">
           <p class="small-note" style="margin-bottom:12px">Teste, sans rien modifier, que les scripts SQL sont installés et que les protections de sécurité sont actives.</p>
           <button class="btn btn-primary" onclick="runDiagnostics()">🔍 Lancer la vérification</button>
           <div id="diagList" style="margin-top:14px"></div>
-        </div>
+          </div>
+        </details>
 
-        <div class="panel settings-panel">
-          <h2>Sauvegarde de vos données</h2>
+        <details class="set-item">
+          <summary class="set-row"><i>💾</i><span><b>Sauvegarde</b><small>Exporter ou restaurer vos données</small></span></summary>
+          <div class="set-body">
           <p>Votre boutique et vos produits sont enregistrés dans votre compte. Les commandes reçues de la marketplace sont aussi dans votre compte. Les commandes et clients saisis à la main, ainsi que les paramètres, restent sur cet appareil : exportez une sauvegarde régulièrement et gardez-la sur WhatsApp, Drive ou une clé USB.</p>
           <button class="btn btn-primary" onclick="exportData()">Exporter une sauvegarde</button>
           <div class="form-group" style="margin-top:16px">
@@ -1594,12 +1602,16 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
             <input id="importFile" type="file" accept=".json,application/json">
             <small class="helper-text" id="lastBackupInfo">Aucune sauvegarde effectuée.</small>
           </div>
-        </div>
+          </div>
+        </details>
 
-        <div class="panel danger-zone">
-          <h2>Gestion des données</h2>
+        <details class="set-item danger">
+          <summary class="set-row"><i>🗑️</i><span><b>Gestion des données</b><small>Effacer les données de cet appareil</small></span></summary>
+          <div class="set-body">
           <p>Cette action supprime les données enregistrées localement sur cet appareil pour cette application.</p>
           <button class="btn btn-danger" onclick="confirmClearData()">Effacer les données locales</button>
+          </div>
+        </details>
         </div>
       </section>
     </div>
@@ -2421,19 +2433,28 @@ function renderDashboard() {
 
   const stockValue = data.products.reduce((sum, p) => sum + p.price * p.stock, 0);
 
-  setText("statRevenue", money(revenue));
-  setText("statProfit", money(profit));
-  setText("statReceivable", money(receivable));
+  document.getElementById("statRevenue").innerHTML = bzPriceHTML(revenue);
+  document.getElementById("statProfit").innerHTML = bzPriceHTML(profit);
+  document.getElementById("statReceivable").innerHTML = bzPriceHTML(receivable);
   setText("statOrders", orders.length);
   setText("statProducts", data.products.length);
   let cloudCount = 0;
   try { if (cloudStore) cloudCount = cloudCustomers.length; } catch (error) { /* idem */ }
   setText("statCustomers", Math.max(data.customers.length, cloudCount));
-  setText("statStockValue", money(stockValue));
+  document.getElementById("statStockValue").innerHTML = bzPriceHTML(stockValue);
   setText("statLowStock", lowStockItems().length);
-  /* Boutique neuve : un guide à la place d'une page de zéros. */
-  document.getElementById("page-dashboard").classList.toggle("dash-new",
-    !data.products.length && !orders.length && !data.customers.length && !cloudCount);
+  const page = document.getElementById("page-dashboard");
+  page.classList.toggle("dash-new", !data.products.length);
+  page.querySelector(".k-alert").classList.toggle("hot", lowStockItems().length > 0);
+  page.querySelector(".k-clock").classList.toggle("hot", receivable > 0);
+  const waiting = orders.filter(o => o.status === "pending").length + dashCloudPending();
+  page.querySelector(".k-bag small").textContent = waiting ? waiting + " à confirmer" : "Total des commandes";
+  page.querySelector(".k-bag").classList.toggle("hot", waiting > 0);
+  const now = new Date();
+  let shop = "";
+  try { shop = (cloudStore && cloudStore.name) || data.store.name || ""; } catch (error) { shop = data.store.name || ""; }
+  setText("dashHello", now.getHours() >= 18 ? "Bonsoir 👋" : "Bonjour 👋");
+  setText("dashDate", (shop ? shop + " · " : "") + now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 
   renderBackupReminder();
   renderSalesChart();
@@ -2449,20 +2470,16 @@ function renderDashboard() {
     return;
   }
 
-  container.innerHTML = `
-    <table>
-      <thead><tr><th>Client</th><th>Produit</th><th>Total</th><th>Statut</th></tr></thead>
-      <tbody>
-        ${recent.map(order => `
-          <tr>
-            <td data-label="Client">${escapeHTML(order.customer)}</td>
-            <td data-label="Produit">${escapeHTML(order.productName)}${order.variantLabel ? " (" + escapeHTML(order.variantLabel) + ")" : ""}</td>
-            <td data-label="Total">${money(order.total)}</td>
-            <td data-label="Statut">${escapeHTML(order.label)}</td>
-          </tr>
-        `).join("")}
-      </tbody>
-    </table>`;
+  container.innerHTML = recent.map(order => {
+    /* Le libellé des commandes notées sur l'appareil contient des balises : on n'en garde que le texte. */
+    const label = String(order.label || "").replace(/<[^>]*>/g, "");
+    const tone = order.status === "completed" ? "completed" : order.status === "cancelled" ? "cancelled" : "pending";
+    return `<div class="dr-row">
+      <span class="dr-who">${escapeHTML((order.customer || "C").trim().charAt(0).toUpperCase())}</span>
+      <div><strong>${escapeHTML(order.customer || "Client")}</strong><small>${escapeHTML(order.productName || "Article")}${order.variantLabel ? " (" + escapeHTML(order.variantLabel) + ")" : ""}</small></div>
+      <div class="dr-end"><b>${money(order.total)}</b><span class="status ${tone}">${escapeHTML(label)}</span></div>
+    </div>`;
+  }).join("");
 }
 
 /* Appelée avec la réponse de get_my_subscription. Les statistiques avancées ne sont plus affichées
@@ -2484,48 +2501,76 @@ function renderBackupReminder() {
     : "";
 }
 
+let dashPeriod = 7;
+function setDashPeriod(days) {
+  dashPeriod = days;
+  document.querySelectorAll(".dh-tabs button").forEach(b => b.classList.toggle("active", Number(b.dataset.period) === days));
+  renderSalesChart();
+}
+function dashCloudPending() {
+  try { return cloudStore ? cloudOrders.filter(o => o.status === "pending" || o.status === "on_hold").length : 0; } catch (error) { return 0; }
+}
+
+/* Ventes de la période choisie, comparées à la période d'avant, avec le détail jour par jour. */
 function renderSalesChart() {
   const container = document.getElementById("salesChart");
   if (!container) return;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const dayStart = back => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d; };
+  const done = dashboardOrders().filter(order => order.status === "completed");
+  const between = (from, to) => done.filter(o => o.createdAt >= from && o.createdAt < to);
+  const sum = list => list.reduce((s, o) => s + Number(o.total || 0), 0);
+  const current = between(dayStart(dashPeriod - 1).getTime(), Infinity);
+  const before = between(dayStart(dashPeriod * 2 - 1).getTime(), dayStart(dashPeriod - 1).getTime());
+  const total = sum(current);
 
+  const amount = document.getElementById("dashAmount");
+  if (amount) amount.innerHTML = bzPriceHTML(total);
+  setText("dashCount", current.length
+    ? current.length + " commande" + (current.length > 1 ? "s" : "") + " · panier moyen " + money(Math.round(total / current.length))
+    : "Aucune commande terminée");
+  const delta = document.getElementById("dashDelta");
+  if (delta) {
+    const previous = sum(before);
+    delta.hidden = !previous;
+    if (previous) {
+      const change = Math.round((total - previous) / previous * 100);
+      delta.textContent = (change >= 0 ? "▲ " : "▼ ") + Math.abs(change) + " % " + (dashPeriod === 1 ? "par rapport à hier" : "sur les " + dashPeriod + " jours d'avant");
+      delta.classList.toggle("down", change < 0);
+    }
+  }
+
+  const count = dashPeriod === 30 ? 30 : 7;
   const days = [];
-  for (let i = 6; i >= 0; i--) {
-    const day = new Date(today);
-    day.setDate(today.getDate() - i);
-    days.push(day);
-  }
-
-  const totals = days.map(day =>
-    dashboardOrders()
-      .filter(order => order.status === "completed" &&
-        new Date(order.createdAt).toDateString() === day.toDateString())
-      .reduce((sum, order) => sum + Number(order.total || 0), 0)
-  );
-
+  for (let i = count - 1; i >= 0; i--) days.push(dayStart(i));
+  const totals = days.map(day => sum(done.filter(o => new Date(o.createdAt).toDateString() === day.toDateString())));
   const max = Math.max(...totals);
+  const best = totals.indexOf(max);
+  const label = (day, i) => count === 7
+    ? day.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")
+    : (i % 7 === 1 ? day.getDate() + "/" + (day.getMonth() + 1) : "");
 
-  if (!max) {
-    container.innerHTML = `
-      <div class="chart-empty">
-        <span>📊</span>
-        <p>Les statistiques de vos ventes apparaîtront ici.</p>
-      </div>`;
-    return;
-  }
-
+  /* Courbe douce : les points suivent les ventes, sans jamais passer sous zéro. */
+  const x = n => Math.round((n + 0.5) / count * 3000) / 10;
+  const y = value => Math.round((92 - (max ? value / max * 78 : 0)) * 10) / 10;
+  const points = totals.map((value, n) => [x(n), y(value)]);
+  const line = points.map((pt, n) => {
+    if (!n) return "M" + pt[0] + " " + pt[1];
+    const prev = points[n - 1], mid = (prev[0] + pt[0]) / 2;
+    return "C" + mid + " " + prev[1] + " " + mid + " " + pt[1] + " " + pt[0] + " " + pt[1];
+  }).join("");
+  const last = points[count - 1];
   container.innerHTML = `
-    <div class="chart-area">
-      ${totals.map((total, index) => `
-        <div class="chart-column" title="${escapeHTML(money(total))}">
-          <div class="chart-bar${index === 6 ? " highlight" : ""}" style="height:${Math.max(4, Math.round(total / max * 100))}%"></div>
-          <small>${escapeHTML(days[index].toLocaleDateString("fr-FR", { weekday: "short" }))}</small>
-        </div>
-      `).join("")}
+    <div class="dh-plot${count === 30 ? " dense" : ""}" role="img" aria-label="Ventes par jour sur ${count} jours">
+      <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="dhFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs>
+        <path class="dh-area" d="${line}L${last[0]} 100L${points[0][0]} 100Z"/>
+        <path class="dh-line" d="${line}"/>
+      </svg>
+      <i class="dh-dot" style="left:${last[0] / 3}%;top:${last[1]}px"></i>
+      <div class="dh-days">${totals.map((value, n) => `<span class="chart-column${n === count - 1 ? " today" : ""}" title="${escapeHTML(days[n].toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " : " + money(value))}"><small>${escapeHTML(label(days[n], n))}</small></span>`).join("")}</div>
     </div>
-    <small class="helper-text">Chiffre d'affaires des commandes terminées sur les 7 derniers jours.</small>`;
+    <p class="dh-note">${max ? "Meilleur jour : " + escapeHTML(days[best].toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + ", " + money(max) : "Vos ventes apparaîtront ici dès la première commande terminée."}</p>`;
 }
 
 function renderLowStock() {
@@ -2570,7 +2615,7 @@ function renderTopProducts() {
   box.innerHTML = top.map((item, index) => `
     <div class="list-row">
       <div>
-        <strong>${index + 1}. ${escapeHTML(item.name)}</strong>
+        <strong>${index + 1}. ${escapeHTML(item.name || "Article")}</strong>
         <small>${item.quantity} vendu(s)</small>
       </div>
       <strong>${money(item.amount)}</strong>
@@ -4676,6 +4721,8 @@ function updateAccountUI(profileName) {
   const nameField = document.getElementById("accountName");
   if (emailField) emailField.value = currentUser.email || "";
   if (nameField) nameField.value = name || "—";
+  const avatar = document.getElementById("accountAvatar");
+  if (avatar) avatar.textContent = String(name || currentUser.email || "V").trim().charAt(0).toUpperCase();
   renderCloudStatus();
 }
 
@@ -6061,6 +6108,7 @@ function renderUrgentActions() {
       <h2>À faire maintenant</h2>
       ${rows.length ? rows.map(r => `<button type="button" class="urgent-row" data-act="urgent" data-page="${r[2]}" data-filter="${r[3]}"><b>${r[0]}</b> ${escapeHTML(r[1])} <span>›</span></button>`).join("")
         : '<p class="muted" style="padding:6px 0">Rien d\'urgent. Bravo !</p>'}
+      <details class="urgent-more"><summary>Visites et conversion</summary>
       <div class="kpi-grid">
         <div><small>Commandes du jour</small><b>${todayOrders}</b></div>
         <div><small>Encaissé</small><b>${money(collected)}</b></div>
@@ -6071,6 +6119,7 @@ function renderUrgentActions() {
         <div><small>Les plus consultés (30 j)</small>${viewed.length ? viewed.map(x => `<div>${escapeHTML(x.p.name)} <b>${x.n}</b></div>`).join("") : '<div class="muted">Pas encore de données</div>'}</div>
         <div><small>Les plus vendus</small>${sold.length ? sold.map(x => `<div>${escapeHTML(x.p.name)} <b>${x.n}</b></div>`).join("") : '<div class="muted">Pas encore de données</div>'}</div>
       </div>
+    </details>
     </div>`;
 }
 
