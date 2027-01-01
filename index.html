@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#6554d9">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=41">
 <script src="./vendora-theme.js"></script>
 <link rel="stylesheet" href="./vendora-dark.css">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=41">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=41">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VENDORA">
@@ -840,6 +840,27 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
 <link rel="stylesheet" href="vendora-studio.css">
 <link rel="stylesheet" href="vendora-market.css">
 <link rel="stylesheet" href="vendora-panier.css">
+<style>.product-card .product-views{margin:2px 0 8px;font-weight:700;font-size:13.5px}</style>
+<style>
+/* Logo VENDORA */
+.logo-icon,.bz-brand i{background:#010002 url(icon-192.png?v=41) center/100% no-repeat !important;color:transparent !important;font-size:0 !important}
+.bz-brand i{width:36px;height:36px}
+.side-install{width:100%;margin-bottom:8px}.side-install[hidden]{display:none}
+#installPanel{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:rgba(3,1,8,.82)}
+#installPanel[hidden]{display:none}
+#installPanel .ip-card{width:100%;max-width:360px;max-height:100%;overflow:auto;background:#010002;color:#fff;border:1px solid #2c1a55;border-radius:20px;padding:0 18px 18px;text-align:center}
+#installPanel img{width:calc(100% + 36px);margin:0 -18px;display:block;aspect-ratio:3/2;border-radius:20px 20px 0 0}
+#installPanel h2{font-size:19px;margin:10px 0 8px}
+#installPanel .ip-text{font-size:15px;line-height:1.5;color:#e3ddf5}
+#installPanel .ip-text p{margin:0 0 8px}#installPanel ol{text-align:left;padding-left:22px;margin:0 0 8px}#installPanel li{margin-bottom:6px}
+#installPanel button{display:block;width:100%;min-height:46px;margin-top:10px;border-radius:12px;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}
+#installPanel button[hidden]{display:none}
+#installPanel .ip-main{background:#7b2ff7;color:#fff;border:0}
+#installPanel .ip-close{background:none;color:#cfc6ea;border:1px solid #2c1a55}
+#installPanel .ip-spin{width:30px;height:30px;margin:6px auto 0;border:3px solid #2c1a55;border-top-color:#4cff1a;border-radius:50%;animation:ipSpin .8s linear infinite}
+#installPanel .ip-spin[hidden]{display:none}
+@keyframes ipSpin{to{transform:rotate(360deg)}}
+</style>
 </head>
 
 <body class="auth-locked">
@@ -957,6 +978,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--primary) !i
         <small id="sidebarEmail">Compte vendeur</small>
       </div>
     </div>
+    <button type="button" class="btn btn-outline btn-small side-install" data-install hidden onclick="installApp()">📲 Installer l'application</button>
     <button class="btn btn-outline btn-small" id="logoutBtn" onclick="signOutUser()">Se déconnecter</button>
   </div>
 </aside>
@@ -2940,6 +2962,8 @@ function renderProducts() {
       : "";
     const variantNote = hasVariants(product) ? " · " + product.variants.length + " variante(s)" : "";
     const lowBadge = product.stock <= limit ? " ⚠️ Stock bas" : "";
+    const people = cloudStats.people && isUuid(product.id) ? cloudStats.people[product.id] || 0 : null;
+    const viewNote = people === null ? "" : `<p class="product-views">👁 ${people > 1 ? "Vu par " + people.toLocaleString("fr-FR") + " personnes" : people === 1 ? "Vu par 1 personne" : "Pas encore vu"}</p>`;
     return `
     <article class="product-card">
       ${image ? `<img src="${image}" alt="${escapeHTML(product.name)}">` : `<div class="product-image-placeholder">${bzCatIcon(product.category || "")}</div>`}
@@ -2948,6 +2972,7 @@ function renderProducts() {
         <h3>${escapeHTML(product.name)}</h3>
         <strong>${money(product.price)}</strong>
         <p>Stock : ${Number(product.stock)}${variantNote}${lowBadge}${margin}</p>
+        ${viewNote}
         <div class="card-actions">
           <button class="btn btn-light" onclick="openProductModal('${product.id}')">Modifier</button>
           <button class="btn btn-light" onclick="openStockHistory('${product.id}')">📜 Stock</button>
@@ -5486,7 +5511,7 @@ let cloudPayments = [];
 let cloudNotifs = [];
 let cloudCustomers = [];
 let cloudLeads = [];
-let cloudStats = { views: {}, viewsTotal: 0, sold: {} };
+let cloudStats = { views: {}, viewsTotal: 0, sold: {}, people: null };
 let cloudOrderFilter = "all";
 let cloudCrmFilter = "all";
 let cloudChannel = null;
@@ -5553,7 +5578,15 @@ async function cloudLoadViews() {
   const ids = data.products.map(p => p.id).filter(isUuid);
   cloudStats.views = {};
   cloudStats.viewsTotal = 0;
+  cloudStats.people = null;
   if (!ids.length) return;
+  try {
+    const counts = await sb.rpc("seller_view_counts", { p_store: cloudStore.id });
+    if (counts && !counts.error) {
+      cloudStats.people = {};
+      (counts.data || []).forEach(r => { cloudStats.people[r.product_id] = Number(r.people) || 0; });
+    }
+  } catch (error) { /* compteur indisponible : rien d'affiché */ }
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const { data: rows, error } = await sb.from("product_views").select("product_id").in("product_id", ids).gte("created_at", since).limit(5000);
   if (error) return;
@@ -5566,6 +5599,7 @@ async function cloudLoadViews() {
 async function cloudLoadAll() {
   await Promise.all([cloudLoadOrders(), cloudLoadNotifs(), cloudLoadCrm(), cloudLoadViews()]);
   renderCloudSections();
+  if (document.querySelector("#page-products.active")) renderProducts();
   if (document.querySelector("#page-dashboard.active")) window.vbotVendora?.store(cloudStore);
 }
 
@@ -7354,13 +7388,26 @@ async function bzContact(storeId, productId) {
   else bzToast("Cette boutique n'a pas encore indiqué de numéro WhatsApp.");
 }
 
+/* Une personne = une vue : le serveur reconnaît le téléphone (ou le compte) déjà compté. */
+function bzDeviceId() {
+  let id = localStorage.getItem("vendora_device");
+  if (!id) {
+    id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
+    localStorage.setItem("vendora_device", id);
+  }
+  return id;
+}
+
 function bzRecordView(productId) {
   try {
     const seen = JSON.parse(sessionStorage.getItem("vendora_views") || "[]");
     if (seen.includes(productId) || !sb) return;
     seen.push(productId);
     sessionStorage.setItem("vendora_views", JSON.stringify(seen.slice(-200)));
-    sb.from("product_views").insert({ product_id: productId }).then(() => {}, () => {});
+    sb.rpc("record_product_view", { p_product: productId, p_device: bzDeviceId() }).then(r => {
+      /* Tant que le SQL 019 n'est pas installé, on garde l'ancien comptage. */
+      if (r && r.error && (r.error.code === "PGRST202" || r.error.code === "42883")) sb.from("product_views").insert({ product_id: productId }).then(() => {}, () => {});
+    }, () => {});
   } catch (error) { /* ignoré */ }
 }
 
@@ -7850,29 +7897,118 @@ function entryInit() {
 /* -------- Application installable (PWA) -------- */
 
 let deferredInstall = null;
+let installAskedAt = 0;     // le vendeur a accepté : Chrome est en train d'installer
+let installTimer = 0;
 
+function isInstalledApp() {
+  return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+
+// Le bouton reste visible tant qu'on n'est pas dans l'application installée.
 function setInstallVisible(visible) {
   document.querySelectorAll("[data-install]").forEach(button => { button.hidden = !visible; });
+}
+
+function installPanel(title, text, opts = {}) {
+  let box = document.getElementById("installPanel");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "installPanel";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML = '<div class="ip-card"><img src="logo-vendora.jpg" alt="VENDORA" onerror="this.remove()"><div class="ip-spin" aria-hidden="true"></div><h2></h2><div class="ip-text" aria-live="polite"></div><button type="button" class="ip-main"></button><button type="button" class="ip-close">Fermer</button></div>';
+    document.body.appendChild(box);
+    box.querySelector(".ip-close").onclick = closeInstallPanel;
+  }
+  box.querySelector("h2").textContent = title;
+  box.querySelector(".ip-text").innerHTML = text;   // textes fixes écrits ici, jamais saisis par un utilisateur
+  box.querySelector(".ip-spin").hidden = !opts.busy;
+  const main = box.querySelector(".ip-main");
+  main.hidden = !opts.action;
+  main.textContent = opts.label || "";
+  main.onclick = opts.action || null;
+  box.hidden = false;
+}
+
+function closeInstallPanel() {
+  clearTimeout(installTimer);
+  installTimer = 0;
+  const box = document.getElementById("installPanel");
+  if (box) box.hidden = true;
+}
+
+function installStarted() {
+  installAskedAt = Date.now();
+  deferredInstall = null;
+  installPanel("Installation lancée", "<p>Chrome prépare VENDORA. L'icône arrive sur votre écran d'accueil dans quelques secondes, parfois une minute.</p><p><b>N'appuyez pas une deuxième fois.</b></p>", { busy: true });
+  clearTimeout(installTimer);
+  installTimer = setTimeout(() => installPanel("Regardez votre écran d'accueil", "<p>Cherchez l'icône VENDORA et ouvrez-la.</p><p>Vous ne la voyez pas ? Vérifiez la connexion Internet et la liste de vos applications.</p>"), 20000);
+}
+
+// Ouvre tout de suite la fenêtre de confirmation d'Android.
+function askInstall() {
+  const prompt = deferredInstall;
+  if (!prompt) return installHelp();
+  try {
+    const shown = prompt.prompt();
+    if (shown && shown.catch) shown.catch(() => installPanel("Encore un appui", "<p>Touchez le bouton pour confirmer.</p>", { label: "Installer maintenant", action: askInstall }));
+  } catch (error) {
+    deferredInstall = null;
+    return installHelp();
+  }
+  closeInstallPanel();
+  Promise.resolve(prompt.userChoice).then(choice => {
+    deferredInstall = null;
+    if (choice && choice.outcome === "accepted") installStarted();
+  }, () => {});
+}
+
+function installHelp() {
+  const ua = navigator.userAgent;
+  if (/iphone|ipad|ipod/i.test(ua)) {
+    return installPanel("Sur iPhone", "<ol><li>Ouvrez ce site dans <b>Safari</b>.</li><li>Touchez le bouton <b>Partager</b>.</li><li>Touchez <b>Sur l'écran d'accueil</b>.</li></ol>");
+  }
+  installPanel("Installer depuis le menu", "<ol><li>Touchez <b>⋮</b> en haut à droite de Chrome.</li><li>Touchez <b>Installer l'application</b>. Ne choisissez pas « Créer un raccourci ».</li><li>Confirmez avec <b>Installer</b>.</li></ol><p>Si VENDORA est déjà installée, ouvrez-la depuis votre écran d'accueil.</p>");
+}
+
+// Navigateur intégré de Facebook, Instagram, TikTok… : l'installation y est impossible.
+function isInAppBrowser() {
+  return /FBAN|FBAV|FB_IAB|Instagram|musical_ly|TikTok|BytedanceWebview|Line\/|; wv\)/i.test(navigator.userAgent);
+}
+
+function installApp() {
+  if (installAskedAt && Date.now() - installAskedAt < 180000) {
+    return installPanel("Installation déjà lancée", "<p>Inutile de recommencer : regardez votre écran d'accueil.</p>");
+  }
+  if (isInAppBrowser()) {
+    return installPanel("Ouvrez d'abord dans Chrome", "<p>Vous êtes dans le navigateur d'une autre application, qui ne sait pas installer.</p><ol><li>Touchez <b>⋮</b> ou <b>…</b> en haut.</li><li>Touchez <b>Ouvrir dans Chrome</b> (ou dans le navigateur).</li><li>Touchez « Installer l'application ».</li></ol>");
+  }
+  if (deferredInstall) return askInstall();
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return installHelp();
+  // Chrome n'est pas encore prêt : on attend quelques secondes au lieu de ne rien faire.
+  installPanel("Préparation…", "<p>Un instant, ne quittez pas.</p>", { busy: true });
+  const since = Date.now();
+  clearTimeout(installTimer);
+  (function wait() {
+    if (deferredInstall) return askInstall();
+    if (Date.now() - since > 4000) return installHelp();
+    installTimer = setTimeout(wait, 200);
+  })();
 }
 
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstall = event;
+  installAskedAt = 0;
   setInstallVisible(true);
 });
 
 window.addEventListener("appinstalled", () => {
-  deferredInstall = null;
   setInstallVisible(false);
+  if (!installAskedAt) installStarted();   // installation faite depuis le menu de Chrome
 });
 
-function installApp() {
-  if (!deferredInstall) return;
-  const prompt = deferredInstall;
-  deferredInstall = null;
-  setInstallVisible(false);
-  prompt.prompt();
-}
+setInstallVisible(!isInstalledApp());
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;

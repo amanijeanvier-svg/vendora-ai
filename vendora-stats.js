@@ -153,6 +153,7 @@
       if (inRange(o) && !isDead(o) && o.source === "marketplace" && i.product_id && map[i.product_id]) map[i.product_id].marketOrders.add(o.id);
     });
     (x.views || []).forEach(v => { if (inRange(v) && map[v.product_id]) map[v.product_id].views += 1; });
+    (x.viewers || []).forEach(v => { const p = map[v.product_id]; if (p) { p.people = Number(v.people) || 0; p.peopleWeek = Number(v.week) || 0; } });
     const low = Number(lowStock) >= 0 ? Number(lowStock) : 5;
     const products = Object.values(map).map(p => {
       const perDay = p.qty / days, daysLeft = p.stock != null && perDay > 0 ? Math.floor(p.stock / perDay) : null;
@@ -229,7 +230,7 @@
     }
 
     return {
-      days, orders, money, statuses, week, sources: Object.values(sources).sort((a, b) => b.orders - a.orders), brackets, daily: dayList,
+      viewers: Array.isArray(x.viewers), days, orders, money, statuses, week, sources: Object.values(sources).sort((a, b) => b.orders - a.orders), brackets, daily: dayList,
       units: sum(products, p => p.qty), products, stock, categories: Object.values(cats).sort((a, b) => b.revenue - a.revenue || b.stockValue - a.stockValue),
       clients, months, lifetime, month, confirmHours, waiting, unpaid, unpaidTotal: sum(unpaid, o => Number(o.total_amount || 0) - received(o)), reviews, commission: x.commission || null,
       best: {
@@ -298,7 +299,8 @@
     }
     const reviews = await optional(() => st.client.rpc("seller_list_reviews", { p_store_id: store.id }));
     const commission = await optional(() => st.client.rpc("seller_commission_summary", { p_store_id: store.id }));
-    return { orders, items, history, payments, views, products, reviews, commission, truncated: !!orders.truncated || viewsCut, oldest };
+    const viewers = await optional(() => st.client.rpc("seller_view_counts", { p_store: store.id }));
+    return { orders, items, history, payments, views, viewers, products, reviews, commission, truncated: !!orders.truncated || viewsCut, oldest };
   }
 
   /* ---------- Affichage ---------- */
@@ -450,14 +452,17 @@
     if (!list.length) return none("Aucun produit ne correspond.");
     const value = p => (st.sort === "qty" ? p.qty + " vendu(s)" : st.sort === "views" ? p.views + " vue(s)" : st.sort === "stock" ? (p.stock == null ? "—" : p.stock + " en stock") : st.sort === "profit" ? (p.profit == null ? "—" : amount(p.profit)) : amount(p.revenue));
     return list.slice(0, st.shown).map((p, i) => '<details class="vs-item"><summary><em>' + (i + 1) + "</em><span><strong>" + esc(p.name) + "</strong><small>" + esc(p.category) + (p.removed ? " · supprimé" : p.out ? ' · <u class="bad">rupture</u>' : p.low ? ' · <u class="warn">stock bas</u>' : !p.published ? " · masqué" : "") + "</small></span><b>" + value(p) + "</b></summary>"
-      + facts([["Vendus", num(p.qty)], ["Ventes", num(p.revenue) + " F"], ["Bénéfice", p.profit == null ? "—" : num(p.profit) + " F"], ["Marge", p.margin == null ? "—" : p.margin + " %"], ["Prix", p.price == null ? "—" : num(p.price) + " F"], ["Prix d'achat", p.cost > 0 ? num(p.cost) + " F" : "—"], ["Stock", p.stock == null ? "—" : num(p.stock)], ["Stock suffisant pour", p.daysLeft == null ? "—" : p.daysLeft > 365 ? "+ 1 an" : p.daysLeft + " j"], ["Consultations", num(p.views)], ["Commandes du marché", num(p.marketOrders)], ["Consultation → commande", rate(p.conversion)], ["Dernière vente (période)", p.lastSale ? day(p.lastSale) : "—"]])
+      + facts([["Vendus", num(p.qty)], ["Ventes", num(p.revenue) + " F"], ["Bénéfice", p.profit == null ? "—" : num(p.profit) + " F"], ["Marge", p.margin == null ? "—" : p.margin + " %"], ["Prix", p.price == null ? "—" : num(p.price) + " F"], ["Prix d'achat", p.cost > 0 ? num(p.cost) + " F" : "—"], ["Stock", p.stock == null ? "—" : num(p.stock)], ["Stock suffisant pour", p.daysLeft == null ? "—" : p.daysLeft > 365 ? "+ 1 an" : p.daysLeft + " j"], ["Consultations", num(p.views)], ...(r.deep.viewers ? [["Personnes (depuis le début)", num(p.people || 0)], ["Personnes (7 jours)", num(p.peopleWeek || 0)]] : []), ["Commandes du marché", num(p.marketOrders)], ["Consultation → commande", rate(p.conversion)], ["Dernière vente (période)", p.lastSale ? day(p.lastSale) : "—"]])
+      + ((p.people || 0) >= 30 && !p.qty ? '<p class="vs-empty">Beaucoup de personnes regardent sans acheter : essayez une photo plus nette, revoyez le prix ou les tailles.</p>' : "")
       + (p.variants.length ? '<p class="vs-empty">Tailles et couleurs vendues : ' + p.variants.slice(0, 6).map(v => esc(v[0]) + " (" + v[1] + ")").join(", ") + "</p>" : "") + "</details>").join("")
       + (list.length > st.shown ? '<button type="button" class="vs-export" data-vs-more>Voir plus (' + (list.length - st.shown) + ")</button>" : "");
   }
   function productsTab(r) {
     const d = r.deep, max = Math.max(1, ...d.categories.map(c => c.revenue));
     const chips = (list, attr, active) => '<div class="vs-chips">' + list.map(f => '<button type="button" ' + attr + '="' + f[0] + '"' + (active === f[0] ? ' class="active" aria-pressed="true"' : "") + ">" + f[1] + "</button>").join("") + "</div>";
-    return panel("Tous vos produits", '<input type="search" id="statsSearch" placeholder="Chercher un produit" aria-label="Chercher un produit" value="' + esc(st.query) + '"><div id="statsFilters">' + chips(FILTERS, "data-vs-filter", st.filter) + '<p class="vs-empty">Classer par</p>' + chips(SORTS, "data-vs-sort", st.sort) + '</div><div id="statsProducts"></div>', "Touchez un produit pour ouvrir sa fiche de chiffres.", exporter("products", "Télécharger"))
+    const seen = d.products.filter(p => p.people).sort((a, b) => b.people - a.people), top = seen.length ? seen[0].people : 0;
+    const views = !d.viewers ? "" : panel("Vues de vos produits", seen.length ? facts([["Personnes (7 jours)", num(seen.reduce((s, p) => s + p.peopleWeek, 0))], ["Personnes (depuis le début)", num(seen.reduce((s, p) => s + p.people, 0))]]) + seen.slice(0, 8).map(p => meter(esc(p.name), p.people, top, num(p.people) + (p.peopleWeek ? " · +" + num(p.peopleWeek) + " en 7 j" : ""), "run")).join("") : none("Personne n'a encore ouvert vos produits."), "Une personne compte une seule fois par produit. Les totaux additionnent les produits.");
+    return views + panel("Tous vos produits", '<input type="search" id="statsSearch" placeholder="Chercher un produit" aria-label="Chercher un produit" value="' + esc(st.query) + '"><div id="statsFilters">' + chips(FILTERS, "data-vs-filter", st.filter) + '<p class="vs-empty">Classer par</p>' + chips(SORTS, "data-vs-sort", st.sort) + '</div><div id="statsProducts"></div>', "Touchez un produit pour ouvrir sa fiche de chiffres.", exporter("products", "Télécharger"))
       + panel("Par catégorie", d.categories.length ? d.categories.map(c => meter(esc(c.name), c.revenue, max, fcfa(c.revenue)) + '<p class="vs-empty">' + c.products + " produit(s) · " + c.qty + " vendu(s) · stock " + fcfa(c.stockValue) + "</p>").join("") : none("Aucun produit."))
       + panel("Consultés mais peu achetés", r.current.watched.length ? r.current.watched.map(w => row(esc(w.name), w.orders + " commande(s)", w.views + " consultation(s)")).join("") : none("Il faut au moins 5 consultations par produit."), "", why("watched"));
   }
